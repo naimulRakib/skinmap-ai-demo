@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Camera, X, Zap, ShieldCheck } from "lucide-react";
+import { Camera, X, Zap, ShieldCheck, ImageUp } from "lucide-react";
 import { ScanResults } from "@/components/scan/ScanResults";
 import { useFaceScan, type ScanError } from "@/hooks/useFaceScan";
 import type { QualityReason } from "@/core/scan/quality";
@@ -16,6 +16,7 @@ const HINT_KEY = {
 } as const;
 const ERROR_KEY: Record<ScanError, string> = {
   camera_denied: "cameraDenied", camera_unsupported: "cameraUnsupported", model_failed: "modelFailed", analyze_failed: "analyzeFailed",
+  photo_no_face: "photoNoFace", photo_unreadable: "photoUnreadable",
 };
 
 const RING_R = 36;
@@ -33,6 +34,34 @@ export default function ScanPage() {
   const allowed = !!consent?.imageAnalysis;
 
   const scan = useFaceScan({ videoRef, canvasRef, enabled: allowed });
+  const fileRef = useRef<HTMLInputElement>(null);
+  // a cancelled picker must hand control back to the live camera
+  const { setAutoCapturePaused } = scan;
+  useEffect(() => {
+    const el = fileRef.current;
+    if (!el) return;
+    const resume = () => setAutoCapturePaused(false);
+    el.addEventListener("cancel", resume);
+    return () => el.removeEventListener("cancel", resume);
+  }, [setAutoCapturePaused]);
+  const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = ""; // allow choosing the same photo again
+    if (f) void scan.analyzeImage(f);
+  };
+  const uploadButton = (dark: boolean) => (
+    <button
+      onClick={() => {
+        scan.setAutoCapturePaused(true); // otherwise the camera may capture the presenter while the picker is open
+        fileRef.current?.click();
+      }}
+      className={`min-h-12 inline-flex items-center justify-center gap-2 rounded-chip px-4 text-sm font-medium ${
+        dark ? "bg-white/10 text-white" : "bg-white text-navy-900"
+      }`}
+    >
+      <ImageUp size={16} /> {t("upload")}
+    </button>
+  );
   const { phase, quality } = scan;
 
   const grantConsent = () =>
@@ -55,6 +84,7 @@ export default function ScanPage() {
 
   return (
     <div className="fixed inset-0 z-[60] bg-navy-950 flex flex-col sm:relative sm:h-[844px]">
+      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} aria-label={t("upload")} data-testid="photo-input" />
       {/* Header */}
       <div className="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-20 bg-linear-to-b from-navy-950/80 to-transparent pb-10">
         <button
@@ -118,6 +148,7 @@ export default function ScanPage() {
               <button onClick={scan.restart} className="min-h-12 w-full rounded-chip bg-white text-navy-900 font-semibold">
                 {t("tryAgain")}
               </button>
+              <div className="mt-3">{uploadButton(true)}</div>
             </div>
           </div>
         )}
@@ -161,7 +192,8 @@ export default function ScanPage() {
               <Camera size={26} className="text-navy-900" />
             </span>
           </button>
-          <p className="mt-3 text-white/40 text-[11px] text-center">{t("localNote")}</p>
+          {allowed && phase !== "analyzing" && <div className="mt-3">{uploadButton(true)}</div>}
+          <p className="mt-2 text-white/40 text-[11px] text-center">{t("localNote")}</p>
         </div>
       )}
     </div>

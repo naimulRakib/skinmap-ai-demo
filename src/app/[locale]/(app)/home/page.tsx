@@ -48,7 +48,7 @@ export default function HomePage() {
   const completedIds = checkIn?.completedStepIds || [];
 
   return (
-    <div className="p-6">
+    <div className="p-6 pb-28">{/* room for the floating check-in button */}
       <header className="mb-8">
         <h1 className="font-display text-2xl font-bold text-navy-900 mb-1">
           শুভ সকাল, {profile.displayName.split(" ")[0]}
@@ -145,7 +145,7 @@ export default function HomePage() {
       </section>
 
       {/* Check-in CTA */}
-      <div className="fixed bottom-[84px] left-1/2 -translate-x-1/2 w-full max-w-[390px] px-6 pointer-events-none">
+      <div className="fixed sm:absolute bottom-[84px] left-1/2 -translate-x-1/2 w-full max-w-[390px] px-6 pointer-events-none">
         <Link
           href="/bn/checkin"
           className="pointer-events-auto w-full bg-navy-900 hover:bg-navy-800 text-white font-semibold py-4 rounded-2xl shadow-xl transition-all duration-200 flex items-center justify-center gap-2"

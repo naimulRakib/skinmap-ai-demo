@@ -14,7 +14,8 @@
     "predev": "node scripts/setup-mediapipe.mjs",
     "prebuild": "node scripts/setup-mediapipe.mjs",
     "ble:gen": "node scripts/gen-ble.mts",
-    "firmware:test": "make -C firmware/esp32-probe test"
+    "firmware:test": "make -C firmware/esp32-probe test",
+    "demo": "bash scripts/demo.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

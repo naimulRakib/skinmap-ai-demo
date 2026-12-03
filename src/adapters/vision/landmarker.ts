@@ -4,6 +4,7 @@ export const WASM_PATH = "/mediapipe/wasm";
 export const MODEL_PATH = "/models/face_landmarker.task";
 
 let cached: Promise<FaceLandmarker> | null = null;
+let cachedImage: Promise<FaceLandmarker> | null = null;
 
 /** Loads MediaPipe once per page (survives React strict-mode remounts). GPU first, CPU fallback. */
 export function getLandmarker(): Promise<FaceLandmarker> {
@@ -16,12 +17,23 @@ export function getLandmarker(): Promise<FaceLandmarker> {
   return cached;
 }
 
-async function create(): Promise<FaceLandmarker> {
+/** A separate IMAGE-mode instance for still photos (the VIDEO-mode one needs monotonic timestamps). */
+export function getImageLandmarker(): Promise<FaceLandmarker> {
+  if (!cachedImage) {
+    cachedImage = create("IMAGE").catch((e) => {
+      cachedImage = null;
+      throw e;
+    });
+  }
+  return cachedImage;
+}
+
+async function create(runningMode: "VIDEO" | "IMAGE" = "VIDEO"): Promise<FaceLandmarker> {
   const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks(WASM_PATH);
   const opts = (delegate: "GPU" | "CPU") => ({
     baseOptions: { modelAssetPath: MODEL_PATH, delegate },
-    runningMode: "VIDEO" as const,
+    runningMode,
     numFaces: 1,
   });
   try {

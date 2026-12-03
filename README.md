@@ -11,12 +11,13 @@
 
 ## ✨ Key Features
 
-- 📸 **AI Skin Scanning:** Capture daily or weekly photos of your face. The AI analyzes specific regions (forehead, cheeks, chin, nose) to track improvements or irritations.
-- 🧴 **Routine Management:** Organize your morning and evening skincare routines. Track your daily adherence and understand *why* each step is necessary.
-- 📝 **Daily Check-ins:** Log daily symptoms, irritation levels, and environmental factors. Built-in alerts for dermatological "red flags".
-- 📈 **Progress Tracking:** Side-by-side photo comparisons, adherence charts, and visual timelines to see if a routine is actually working.
-- 🔒 **Privacy First:** No shady cloud uploads. Your face data and health logs stay strictly on your device. Easily export or delete your data anytime.
-- 🇧🇩 **Fully Localized:** Built ground-up in Bengali (with `next-intl`) specifically tailored for the local market and climate.
+- 📸 **Live face scan:** MediaPipe face landmarks in the browser with a live quality gate (light, blur, angle, distance), then server-side analysis per region: redness, spots, shine, texture, skin-tone estimate, **acne lesion detection** (trained model) and **wrinkles** (experimental). Photo upload works too.
+- 🔬 **Skin probe:** an ESP32 probe measuring skin temperature, pH, water loss (TEWL), hydration and pigment, over **Web Bluetooth**, plus a realistic simulator that speaks the same protocol.
+- 🧠 **Fusion and decisions:** probe + camera + check-ins fused into one skin state with per-value source and confidence; deterministic decision rules show *why*.
+- 💬 **Bengali AI assistant:** Claude-powered explanations behind a Bengali safety filter, with instant emergency advice for warning signs and offline fallbacks.
+- 🧴 **Routines and check-ins**, 📈 **progress**, 🔒 **privacy-first** (face photos are analysed on your own server and never stored), 🇧🇩 **fully Bengali**.
+
+**Running the demo:** see **[DEMO.md](DEMO.md)**: one command (`npm run demo`), a 4-minute script, a checklist and troubleshooting.
 
 ---
 
@@ -27,6 +28,9 @@
 - **State Management:** [Zustand](https://github.com/pmndrs/zustand) (Persistent local storage adapters)
 - **Localization:** [`next-intl`](https://next-intl-docs.vercel.app/)
 - **Icons & UI:** `lucide-react`, `framer-motion`
+- **Vision service:** Python FastAPI + OpenCV + ONNX Runtime (`services/vision`); models trained in `ml/` (PyTorch)
+- **Hardware:** ESP32-S3 firmware with NimBLE (`firmware/esp32-probe`), Python probe simulator (`services/device-sim`)
+- **AI:** Anthropic Claude (`src/server/ai`), shared zod contracts (`src/contracts`)
 
 ---
 
@@ -59,11 +63,9 @@ Make sure you have [Node.js](https://nodejs.org/) installed (v18.17+ recommended
 
 ## 🎭 Running the Demo (Investor Mode)
 
-To experience the full capabilities of SkinMap AI without waiting weeks to generate real data:
-
-1. Navigate to the onboarding screen: `http://localhost:3000/bn/onboarding`
-2. Click the **"শুরু করুন (লোড ডেমো ডেটা)"** (Get Started - Load Demo Data) button.
-3. The app will automatically seed the local database with **Persona A** (a mock user profile with pre-existing scans, routines, and check-in history) and redirect you to the main dashboard.
+`npm run demo` starts the app, the vision service and the probe simulator together. Full instructions, the presenter
+script and a pre-meeting checklist are in **[DEMO.md](DEMO.md)**. The app-only path above (`npm run dev`) still works,
+but without the vision service scans fall back to a labelled cached result, and the sensor page needs the simulator.
 
 ---
 

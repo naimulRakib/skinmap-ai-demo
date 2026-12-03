@@ -33,7 +33,7 @@ export function TabBar() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t border-surface-200"
+      className="fixed sm:absolute bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t border-surface-200"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       role="tablist"
       aria-label="প্রধান নেভিগেশন"

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { VisionResult } from "@/contracts";
 import { analyzeFace } from "@/adapters/vision/analyze";
-import { getLandmarker } from "@/adapters/vision/landmarker";
+import { getImageLandmarker, getLandmarker } from "@/adapters/vision/landmarker";
 import { drawRegions } from "@/components/scan/overlay";
 import {
   assessQuality, BLUR_W, cropRect, estimatePose, faceFill, laplacianVariance, meanOf, toGray, type QualityReason,
@@ -14,7 +14,7 @@ import { useDemoStore } from "@/store/demo-store";
 import { useVisionStore } from "@/store/vision-store";
 
 export type ScanPhase = "init" | "ready" | "analyzing" | "result" | "error";
-export type ScanError = "camera_denied" | "camera_unsupported" | "model_failed" | "analyze_failed";
+export type ScanError = "camera_denied" | "camera_unsupported" | "model_failed" | "analyze_failed" | "photo_no_face" | "photo_unreadable";
 export interface LiveQuality {
   ok: boolean;
   reasons: QualityReason[];
@@ -42,6 +42,8 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
   const ptsRef = useRef<Pt[] | null>(null);
   const qualityRef = useRef<LiveQuality | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  /** true while the photo picker is open: the live camera must not auto-capture behind it */
+  const autoPausedRef = useRef(false);
   const addResult = useVisionStore((s) => s.addResult);
 
   const setPhase = useCallback((p: ScanPhase) => {
@@ -56,37 +58,78 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
     if (v) v.srcObject = null;
   }, [videoRef]);
 
+  /** Crops the face from any image source, sends it for analysis and moves to the result (or error) phase. */
+  const cropAndAnalyze = useCallback(
+    async (src: CanvasImageSource, sw: number, sh: number, pts: Pt[]) => {
+      // crop to the face, keep at most CAPTURE_MAX_SIDE px, re-normalise landmarks to the crop
+      const r = cropRect(pts, sw, sh, 0.25);
+      const scale = Math.min(1, CAPTURE_MAX_SIDE / Math.max(r.w, r.h));
+      const c = document.createElement("canvas");
+      c.width = Math.round(r.w * scale);
+      c.height = Math.round(r.h * scale);
+      c.getContext("2d")?.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+      const rel = pts.map((p) => ({ x: (p.x * sw - r.x) / r.w, y: (p.y * sh - r.y) / r.h }));
+      const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.92));
+      if (!blob) {
+        setError("analyze_failed");
+        setPhase("error");
+        return;
+      }
+      try {
+        const res = await analyzeFace(blob, rel, { forceOffline: useDemoStore.getState().isForceOffline });
+        addResult(res);
+        setResult(res);
+        stopCamera();
+        setPhase("result");
+      } catch {
+        setError("analyze_failed");
+        setPhase("error");
+      }
+    },
+    [setPhase, addResult, stopCamera],
+  );
+
+  /** Analyse a photo from the gallery instead of the live camera (also the fallback when the camera is unavailable). */
+  const analyzeImage = useCallback(
+    async (file: File) => {
+      autoPausedRef.current = false;
+      setError(null);
+      setPhase("analyzing");
+      stopCamera();
+      let bmp: ImageBitmap;
+      try {
+        bmp = await createImageBitmap(file); // honours EXIF orientation in current browsers
+      } catch {
+        setError("photo_unreadable");
+        setPhase("error");
+        return;
+      }
+      try {
+        const lm = await getImageLandmarker();
+        const pts = lm.detect(bmp).faceLandmarks[0];
+        if (!pts) {
+          setError("photo_no_face");
+          setPhase("error");
+          return;
+        }
+        await cropAndAnalyze(bmp, bmp.width, bmp.height, pts);
+      } catch {
+        setError("model_failed");
+        setPhase("error");
+      } finally {
+        bmp.close();
+      }
+    },
+    [setPhase, stopCamera, cropAndAnalyze],
+  );
+
   const capture = useCallback(async () => {
     const v = videoRef.current;
     const pts = ptsRef.current;
     if (!v || !pts || phaseRef.current !== "ready") return;
     setPhase("analyzing");
-
-    // crop to the face, keep at most CAPTURE_MAX_SIDE px, re-normalise landmarks to the crop
-    const r = cropRect(pts, v.videoWidth, v.videoHeight, 0.25);
-    const scale = Math.min(1, CAPTURE_MAX_SIDE / Math.max(r.w, r.h));
-    const c = document.createElement("canvas");
-    c.width = Math.round(r.w * scale);
-    c.height = Math.round(r.h * scale);
-    c.getContext("2d")?.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
-    const rel = pts.map((p) => ({ x: (p.x * v.videoWidth - r.x) / r.w, y: (p.y * v.videoHeight - r.y) / r.h }));
-    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.92));
-    if (!blob) {
-      setError("analyze_failed");
-      setPhase("error");
-      return;
-    }
-    try {
-      const res = await analyzeFace(blob, rel, { forceOffline: useDemoStore.getState().isForceOffline });
-      addResult(res);
-      setResult(res);
-      stopCamera();
-      setPhase("result");
-    } catch {
-      setError("analyze_failed");
-      setPhase("error");
-    }
-  }, [videoRef, setPhase, addResult, stopCamera]);
+    await cropAndAnalyze(v, v.videoWidth, v.videoHeight, pts);
+  }, [videoRef, setPhase, cropAndAnalyze]);
 
   const captureRef = useRef(capture);
   useEffect(() => {
@@ -164,7 +207,7 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
           holdStart ??= now;
           const p = Math.min(1, (now - holdStart) / SCAN_QUALITY.HOLD_MS);
           setHold(p);
-          if (p >= 1) void captureRef.current();
+          if (p >= 1 && !autoPausedRef.current) void captureRef.current();
         } else {
           holdStart = null;
           setHold(0);
@@ -214,5 +257,10 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
     setRunId((n) => n + 1);
   }, [setPhase]);
 
-  return { phase, error, quality, hold, result, capture, restart };
+  /** Pause/resume auto-capture (used while the gallery picker is open). */
+  const setAutoCapturePaused = useCallback((paused: boolean) => {
+    autoPausedRef.current = paused;
+  }, []);
+
+  return { phase, error, quality, hold, result, capture, analyzeImage, restart, setAutoCapturePaused };
 }

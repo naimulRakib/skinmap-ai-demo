@@ -51,6 +51,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default=str(ROOT / "runs" / "acne"))
     ap.add_argument("--smoke", action="store_true", help="a few steps, to check the loop")
+    ap.add_argument("--resume", action="store_true", help="continue from <out>/state.pt (saved after every epoch)")
     a = ap.parse_args()
 
     out = Path(a.out)
@@ -68,9 +69,17 @@ def main() -> None:
     def lr_at(s: int) -> float:
         return a.lr * (s + 1) / warm if s < warm else 0.5 * a.lr * (1 + math.cos(math.pi * (s - warm) / max(1, total - warm)))
 
-    best, step, t0 = -1.0, 0, time.time()
+    best, step, start_epoch, t0 = -1.0, 0, 0, time.time()
+    state_path = out / "state.pt"
+    if a.resume and state_path.exists():
+        # our own file, but load it the safe way anyway: tensors, numbers and plain containers only
+        st = torch.load(state_path, map_location="cpu", weights_only=True)
+        model.load_state_dict(st["model"])
+        opt.load_state_dict(st["opt"])
+        best, step, start_epoch = float(st["best"]), int(st["step"]), int(st["epoch"])
+        print(f"resumed after epoch {start_epoch} (best val AP@0.3 {best:.4f})", flush=True)
     log = (out / "log.jsonl").open("a")
-    for epoch in range(a.epochs):
+    for epoch in range(start_epoch, a.epochs):
         model.train()
         run = {"loss": 0.0, "heat": 0.0, "size": 0.0, "off": 0.0}
         n = 0
@@ -102,6 +111,10 @@ def main() -> None:
                 best = m["ap@0.3"]
                 torch.save(model.state_dict(), out / "best.pt")
         torch.save(model.state_dict(), out / "last.pt")
+        # everything needed to continue exactly where we left off (a sleeping laptop kills long runs)
+        tmp = out / "state.pt.tmp"
+        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "epoch": epoch + 1, "step": step, "best": best}, tmp)
+        tmp.replace(state_path)
         print(json.dumps(rec), flush=True)
         log.write(json.dumps(rec) + "\n"); log.flush()
     print("best val AP@0.3:", best)
