@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "deviceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "ble",
+        "sim"
+      ]
+    },
+    "zone": {
+      "type": "string",
+      "enum": [
+        "forehead",
+        "nose",
+        "leftCheek",
+        "rightCheek",
+        "chin"
+      ]
+    },
+    "contact": {
+      "type": "boolean"
+    },
+    "skinTempC": {
+      "type": "number",
+      "minimum": 15,
+      "maximum": 45
+    },
+    "ambientTempC": {
+      "type": "number",
+      "minimum": -10,
+      "maximum": 60
+    },
+    "ambientRH": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "tewl": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 150
+    },
+    "hydrationAU": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "ph": {
+      "type": "number",
+      "minimum": 3,
+      "maximum": 9
+    },
+    "sebumUgCm2": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 400
+    },
+    "spectral": {
+      "type": "object",
+      "properties": {
+        "f415": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f445": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f480": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f515": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f555": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f590": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f630": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "f680": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "clear": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "nir": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        }
+      },
+      "required": [
+        "f415",
+        "f445",
+        "f480",
+        "f515",
+        "f555",
+        "f590",
+        "f630",
+        "f680",
+        "clear",
+        "nir"
+      ],
+      "additionalProperties": false
+    },
+    "melaninIndex": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "erythemaIndex": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "batteryPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "fw": {
+      "type": "string",
+      "maxLength": 16
+    }
+  },
+  "required": [
+    "v",
+    "deviceId",
+    "seq",
+    "ts",
+    "source",
+    "zone",
+    "contact",
+    "skinTempC",
+    "ambientTempC",
+    "ambientRH",
+    "hydrationAU",
+    "spectral",
+    "batteryPct"
+  ],
+  "additionalProperties": false
+}

@@ -1,3 +1,5 @@
+import scanQuality from "../../packages/contracts/scan-quality.json";
+
 /**
  * App-wide constants.
  * All thresholds used by the decision engine are here with explicit labels
@@ -44,17 +46,24 @@ export const AI_CONFIG = {
 } as const;
 
 // ── Scan quality thresholds ───────────────────────────────────────────────
+// Values live in packages/contracts/scan-quality.json so the browser gate and
+// services/vision use the same numbers.
 export const SCAN_QUALITY = {
-  /** Minimum Laplacian variance for "not blurry" */
-  MIN_BLUR_SCORE: 100,
+  /** Minimum Laplacian variance (256 px-wide face crop) for "not blurry" */
+  MIN_BLUR_SCORE: scanQuality.minBlurScore,
   /** Minimum mean brightness (0-255) */
-  MIN_BRIGHTNESS: 80,
+  MIN_BRIGHTNESS: scanQuality.minBrightness,
   /** Maximum mean brightness (0-255) */
-  MAX_BRIGHTNESS: 230,
-  /** Minimum fraction of frame that face should fill */
-  MIN_FACE_FILL: 0.25,
-  /** Quality check FPS in web worker */
+  MAX_BRIGHTNESS: scanQuality.maxBrightness,
+  /** Minimum fraction of the frame the face bounding box should fill */
+  MIN_FACE_FILL: scanQuality.minFaceFill,
+  /** Maximum head turn / tilt in degrees (approximate, landmark-based) */
+  MAX_YAW_DEG: scanQuality.maxYawDeg,
+  MAX_PITCH_DEG: scanQuality.maxPitchDeg,
+  /** Quality checks per second */
   CHECK_FPS: 5,
+  /** Quality must stay good this long before auto-capture */
+  HOLD_MS: 1500,
 } as const;
 
 // ── Cities for weather ───────────────────────────────────────────────────

@@ -1,0 +1,268 @@
+{
+  "frameBytes": 50,
+  "vectors": [
+    {
+      "name": "all_fields",
+      "uptimeMs": 123456,
+      "packet": {
+        "v": 1,
+        "seq": 7,
+        "zone": "nose",
+        "contact": true,
+        "batteryPct": 87,
+        "skinTempC": 32.45,
+        "ambientTempC": 28.1,
+        "ambientRH": 71.3,
+        "hydrationAU": 55.4,
+        "tewl": 9.6,
+        "ph": 5.08,
+        "sebumUgCm2": 123.4,
+        "spectral": {
+          "f415": 0.1234,
+          "f445": 0.2345,
+          "f480": 0.3456,
+          "f515": 0.4567,
+          "f555": 0.5,
+          "f590": 0.6,
+          "f630": 0.7,
+          "f680": 0.8,
+          "clear": 0.9,
+          "nir": 1.25
+        },
+        "melaninIndex": 19.2,
+        "erythemaIndex": 8.7
+      },
+      "hex": "011f01570700000040e20100ad0cfa0ada1b2a026000fc01d204d2042909800dd71188137017581b401f2823d430c0005700"
+    },
+    {
+      "name": "probe_in_air_no_optionals",
+      "uptimeMs": 4000000000,
+      "packet": {
+        "v": 1,
+        "seq": 7,
+        "zone": "nose",
+        "contact": false,
+        "batteryPct": 87,
+        "skinTempC": 32.45,
+        "ambientTempC": 28.1,
+        "ambientRH": 71.3,
+        "hydrationAU": 55.4,
+        "spectral": {
+          "f415": 0.1234,
+          "f445": 0.2345,
+          "f480": 0.3456,
+          "f515": 0.4567,
+          "f555": 0.5,
+          "f590": 0.6,
+          "f630": 0.7,
+          "f680": 0.8,
+          "clear": 0.9,
+          "nir": 1.25
+        }
+      },
+      "hex": "010001570700000000286beead0cfa0ada1b2a02000000000000d2042909800dd71188137017581b401f2823d43000000000"
+    },
+    {
+      "name": "only_ph",
+      "uptimeMs": 1,
+      "packet": {
+        "v": 1,
+        "seq": 7,
+        "zone": "nose",
+        "contact": true,
+        "batteryPct": 87,
+        "skinTempC": 32.45,
+        "ambientTempC": 28.1,
+        "ambientRH": 71.3,
+        "hydrationAU": 55.4,
+        "ph": 5.08,
+        "spectral": {
+          "f415": 0.1234,
+          "f445": 0.2345,
+          "f480": 0.3456,
+          "f515": 0.4567,
+          "f555": 0.5,
+          "f590": 0.6,
+          "f630": 0.7,
+          "f680": 0.8,
+          "clear": 0.9,
+          "nir": 1.25
+        }
+      },
+      "hex": "010501570700000001000000ad0cfa0ada1b2a020000fc010000d2042909800dd71188137017581b401f2823d43000000000"
+    },
+    {
+      "name": "negative_ambient_max_values",
+      "uptimeMs": 0,
+      "packet": {
+        "v": 1,
+        "seq": 4294967295,
+        "zone": "chin",
+        "contact": true,
+        "batteryPct": 100,
+        "skinTempC": 32.45,
+        "ambientTempC": -9.87,
+        "ambientRH": 100.0,
+        "hydrationAU": 119.9,
+        "tewl": 9.6,
+        "ph": 5.08,
+        "sebumUgCm2": 123.4,
+        "spectral": {
+          "f415": 0.1234,
+          "f445": 0.2345,
+          "f480": 0.3456,
+          "f515": 0.4567,
+          "f555": 0.5,
+          "f590": 0.6,
+          "f630": 0.7,
+          "f680": 0.8,
+          "clear": 0.9,
+          "nir": 1.25
+        },
+        "melaninIndex": 19.2,
+        "erythemaIndex": 8.7
+      },
+      "hex": "011f0464ffffffff00000000ad0c25fc1027af046000fc01d204d2042909800dd71188137017581b401f2823d430c0005700"
+    },
+    {
+      "name": "sim_balanced",
+      "uptimeMs": 6000,
+      "packet": {
+        "v": 1,
+        "seq": 29,
+        "zone": "leftCheek",
+        "contact": true,
+        "ambientTempC": 24.91,
+        "ambientRH": 54.8,
+        "batteryPct": 92.0,
+        "skinTempC": 31.93,
+        "hydrationAU": 57.9,
+        "ph": 5.28,
+        "tewl": 7.9,
+        "sebumUgCm2": 65.8,
+        "spectral": {
+          "f415": 0.2744,
+          "f445": 0.3817,
+          "f480": 0.4319,
+          "f515": 0.4468,
+          "f555": 0.4391,
+          "f590": 0.4724,
+          "f630": 0.6011,
+          "f680": 0.6422,
+          "clear": 0.4849,
+          "nir": 0.68
+        },
+        "melaninIndex": 19.2,
+        "erythemaIndex": 7.9
+      },
+      "hex": "011f025c1d00000070170000790cbb09681543024f0010029202b80ae90edf107411271174127b171619f112901ac0004f00"
+    },
+    {
+      "name": "sim_irritated",
+      "uptimeMs": 6000,
+      "packet": {
+        "v": 1,
+        "seq": 29,
+        "zone": "leftCheek",
+        "contact": true,
+        "ambientTempC": 25.91,
+        "ambientRH": 49.8,
+        "batteryPct": 92.0,
+        "skinTempC": 33.03,
+        "hydrationAU": 40.0,
+        "ph": 6.39,
+        "tewl": 23.1,
+        "sebumUgCm2": 51.1,
+        "spectral": {
+          "f415": 0.1757,
+          "f445": 0.3309,
+          "f480": 0.3876,
+          "f515": 0.3669,
+          "f555": 0.318,
+          "f590": 0.3527,
+          "f630": 0.5798,
+          "f680": 0.6308,
+          "clear": 0.4272,
+          "nir": 0.6751
+        },
+        "melaninIndex": 20.0,
+        "erythemaIndex": 19.6
+      },
+      "hex": "011f025c1d00000070170000e70c1f0a74139001e7007f02ff01dd06ed0c240f550e6c0cc70da616a418b0105f1ac800c400"
+    }
+  ],
+  "optics": [
+    {
+      "melanin": 0.4,
+      "hemoglobin": 0.2,
+      "reflectance": [
+        0.311087,
+        0.403458,
+        0.454898,
+        0.468752,
+        0.464088,
+        0.50274,
+        0.614048,
+        0.645531,
+        0.507793,
+        0.689573
+      ],
+      "melaninIndex": 19.0083,
+      "erythemaIndex": 6.5764
+    },
+    {
+      "melanin": 0.8,
+      "hemoglobin": 0.2,
+      "reflectance": [
+        0.164034,
+        0.235115,
+        0.292971,
+        0.327037,
+        0.343805,
+        0.395469,
+        0.512896,
+        0.561198,
+        0.368733,
+        0.636557
+      ],
+      "melaninIndex": 25.0884,
+      "erythemaIndex": 6.5764
+    },
+    {
+      "melanin": 0.4,
+      "hemoglobin": 0.5,
+      "reflectance": [
+        0.217038,
+        0.357835,
+        0.415745,
+        0.397452,
+        0.354275,
+        0.395469,
+        0.5959,
+        0.63592,
+        0.457178,
+        0.685448
+      ],
+      "melaninIndex": 19.6598,
+      "erythemaIndex": 16.4411
+    },
+    {
+      "melanin": 0.15,
+      "hemoglobin": 0.05,
+      "reflectance": [
+        0.555614,
+        0.600386,
+        0.626453,
+        0.637512,
+        0.640708,
+        0.658572,
+        0.697549,
+        0.709864,
+        0.653651,
+        0.727107
+      ],
+      "melaninIndex": 14.8825,
+      "erythemaIndex": 1.6441
+    }
+  ]
+}

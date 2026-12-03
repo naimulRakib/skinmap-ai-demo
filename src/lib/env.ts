@@ -6,9 +6,10 @@ import { z } from "zod";
  * Never import in client components — the API key would be exposed.
  */
 const serverEnvSchema = z.object({
-  XAI_API_KEY: z.string().min(1, "XAI_API_KEY is required"),
-  GROK_MODEL: z.string().min(1, "GROK_MODEL is required"),
-  GROK_BASE_URL: z.string().url().default("https://api.x.ai/v1"),
+  /** Optional: without credentials every AI route answers from deterministic Bengali templates. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  CLAUDE_CHAT_MODEL: z.string().default("claude-sonnet-5-5"),
+  CLAUDE_EXPLAIN_MODEL: z.string().default("claude-haiku-5-5"),
   AI_RATE_LIMIT_PER_10MIN: z.coerce.number().int().positive().default(20),
   DEMO_FORCE_OFFLINE: z
     .string()
@@ -43,9 +44,9 @@ function validateServerEnv() {
     // In demo mode, we allow missing AI keys (will use fallback chain)
     if (process.env.NODE_ENV !== "production") {
       return {
-        XAI_API_KEY: "",
-        GROK_MODEL: "grok-2-vision-1212",
-        GROK_BASE_URL: "https://api.x.ai/v1",
+        ANTHROPIC_API_KEY: undefined,
+        CLAUDE_CHAT_MODEL: "claude-sonnet-5-5",
+        CLAUDE_EXPLAIN_MODEL: "claude-haiku-5-5",
         AI_RATE_LIMIT_PER_10MIN: 20,
         DEMO_FORCE_OFFLINE: true,
         NODE_ENV: process.env.NODE_ENV ?? "development",

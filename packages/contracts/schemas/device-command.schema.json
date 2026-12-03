@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "const": "start"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "const": "stop"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "const": "setZone"
+        },
+        "zone": {
+          "type": "string",
+          "enum": [
+            "forehead",
+            "nose",
+            "leftCheek",
+            "rightCheek",
+            "chin"
+          ]
+        }
+      },
+      "required": [
+        "cmd",
+        "zone"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "const": "calibrate"
+        },
+        "probe": {
+          "type": "string",
+          "enum": [
+            "ph4",
+            "ph7",
+            "whiteTile",
+            "dry"
+          ]
+        }
+      },
+      "required": [
+        "cmd",
+        "probe"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "const": "setScenario"
+        },
+        "scenario": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "cmd",
+        "scenario"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

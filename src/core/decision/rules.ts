@@ -39,6 +39,52 @@ export const RULES: DecisionRule[] = [
       return null;
     },
   },
+  // Probe/camera signals. Demo hypotheses, to be reviewed by a dermatologist like every threshold here.
+  {
+    id: "skin-stress-combined",
+    evaluate: (ctx) => {
+      if (ctx.skin?.barrierStress && ctx.skin.sensitivityHigh) {
+        return {
+          state: "CORAL_REVIEW",
+          reasons: ["decision.reasons.skinStressCombined"],
+          allowedActions: ["simplify_routine", "seek_dermatologist"],
+          routineChange: "simplify",
+          copyKey: "status.states.CORAL_REVIEW",
+        };
+      }
+      return null;
+    },
+  },
+  {
+    id: "barrier-stress",
+    evaluate: (ctx) => {
+      if (ctx.skin?.barrierStress) {
+        return {
+          state: "AMBER_STABLE",
+          reasons: ["decision.reasons.barrierStress"],
+          allowedActions: ["simplify_routine", "pause_new_products"],
+          routineChange: "simplify",
+          copyKey: "status.states.AMBER_STABLE",
+        };
+      }
+      return null;
+    },
+  },
+  {
+    id: "sensor-redness",
+    evaluate: (ctx) => {
+      if (ctx.skin?.sensitivityHigh) {
+        return {
+          state: "AMBER_STABLE",
+          reasons: ["decision.reasons.sensorRedness"],
+          allowedActions: ["pause_new_products", "continue_routine"],
+          routineChange: "none",
+          copyKey: "status.states.AMBER_STABLE",
+        };
+      }
+      return null;
+    },
+  },
   {
     id: "insufficient-data",
     evaluate: (ctx) => {

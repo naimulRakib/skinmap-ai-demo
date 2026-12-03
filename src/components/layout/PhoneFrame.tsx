@@ -16,35 +16,31 @@ interface PhoneFrameProps {
  * stretched web app. The talking points help the presenter.
  */
 export function PhoneFrame({ children, showTalkingPoints = false }: PhoneFrameProps) {
+  // Children are rendered exactly once; `sm:` classes turn the wrappers into the
+  // desktop frame. (Rendering two copies would double-mount every page, e.g. open
+  // two sensor WebSockets.)
   return (
-    <>
-      {/* Mobile: no frame, full screen */}
-      <div className="sm:hidden h-full">{children}</div>
-
-      {/* Desktop: centered phone frame */}
-      <div className="hidden sm:flex min-h-screen bg-navy-950 items-center justify-center gap-8 p-8">
-        {/* Phone frame */}
-        <div
-          className={cn(
-            "relative w-[390px] h-[844px] rounded-[48px] overflow-hidden",
-            "ring-8 ring-navy-800 shadow-2xl",
-            "bg-surface flex flex-col"
-          )}
-          style={{
-            boxShadow:
-              "0 0 0 8px #1e293b, 0 32px 80px 0 rgba(0,0,0,0.6), 0 0 80px 0 rgba(19,184,166,0.08)",
-          }}
-        >
-          {/* Notch */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-7 bg-navy-950 rounded-b-2xl z-10" />
-          {/* Content */}
-          <div className="flex-1 overflow-hidden pt-7">{children}</div>
-        </div>
-
-        {/* Talking points panel (toggle with D key or Demo Director) */}
-        {showTalkingPoints && <TalkingPointsPanel />}
+    <div className="h-full sm:flex sm:min-h-screen sm:bg-navy-950 sm:items-center sm:justify-center sm:gap-8 sm:p-8">
+      <div
+        className={cn(
+          "h-full",
+          "sm:relative sm:w-[390px] sm:h-[844px] sm:rounded-[48px] sm:overflow-hidden",
+          "sm:ring-8 sm:ring-navy-800 sm:flex sm:flex-col sm:bg-surface",
+          "sm:shadow-[0_0_0_8px_#1e293b,0_32px_80px_0_rgba(0,0,0,0.6),0_0_80px_0_rgba(19,184,166,0.08)]"
+        )}
+      >
+        {/* Notch (desktop frame only) */}
+        <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 w-28 h-7 bg-navy-950 rounded-b-2xl z-10" />
+        <div className="h-full sm:h-auto sm:flex-1 sm:overflow-hidden sm:pt-7">{children}</div>
       </div>
-    </>
+
+      {/* Talking points panel (toggle with D key or Demo Director), desktop only */}
+      {showTalkingPoints && (
+        <div className="hidden sm:block">
+          <TalkingPointsPanel />
+        </div>
+      )}
+    </div>
   );
 }
 

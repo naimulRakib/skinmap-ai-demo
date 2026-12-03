@@ -45,6 +45,12 @@ export function decide(ctx: DecisionContext): EngineResult {
     { field: "redFlags", value: ctx.redFlags.join(", "), source: "user-reported" as const },
     { field: "scanComparable", value: ctx.scanComparable, source: "image-estimated" as const },
     { field: "visualTrend", value: ctx.visualTrend, source: "image-estimated" as const },
+    ...(ctx.skin
+      ? [
+          { field: "barrierStress", value: ctx.skin.barrierStress, source: "device-measured" as const },
+          { field: "sensitivityHigh", value: ctx.skin.sensitivityHigh, source: "device-measured" as const },
+        ]
+      : []),
   ];
 
   return {

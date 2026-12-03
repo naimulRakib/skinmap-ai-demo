@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "hydration": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "elevated"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "sensor",
+            "camera",
+            "fused",
+            "simulated",
+            "self_report"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "level",
+        "confidence",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "barrierStress": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "elevated"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "sensor",
+            "camera",
+            "fused",
+            "simulated",
+            "self_report"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "level",
+        "confidence",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "oiliness": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "elevated"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "sensor",
+            "camera",
+            "fused",
+            "simulated",
+            "self_report"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "level",
+        "confidence",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "sensitivity": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "elevated"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "sensor",
+            "camera",
+            "fused",
+            "simulated",
+            "self_report"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "level",
+        "confidence",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "pigmentation": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "elevated"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "sensor",
+            "camera",
+            "fused",
+            "simulated",
+            "self_report"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "level",
+        "confidence",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "acneLoad": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "elevated"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "sensor",
+            "camera",
+            "fused",
+            "simulated",
+            "self_report"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "level",
+        "confidence",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "tempC": {
+          "type": "number"
+        },
+        "humidityPct": {
+          "type": "number"
+        },
+        "uvIndex": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tempC",
+        "humidityPct"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "sensor",
+          "camera",
+          "fused",
+          "simulated",
+          "self_report"
+        ]
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "v",
+    "ts",
+    "sources",
+    "confidence"
+  ],
+  "additionalProperties": false
+}

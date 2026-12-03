@@ -3,57 +3,33 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { repository } from "@/adapters/store/repository";
-import { decide } from "@/core/decision/engine";
+import { loadSkinSnapshot } from "@/lib/skin-snapshot";
 import type { Decision } from "@/db/schema";
-import type { EngineResult, DecisionContext } from "@/core/decision/types";
+import type { EngineResult } from "@/core/decision/types";
 import { clock } from "@/adapters/clock/demo";
 import { ShieldAlert, CheckCircle2, AlertTriangle, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
+const PROVENANCE_KEY = {
+  "user-reported": "userReported",
+  "image-estimated": "imageEstimated",
+  external: "external",
+  "rule-derived": "ruleDerived",
+  "device-measured": "deviceMeasured",
+} as const;
+
 export default function DecisionPage() {
   const t = useTranslations("decision");
+  const tr = useTranslations(); // root: engine copy keys are full paths ("status.states.X", "decision.reasons.X")
   const [decision, setDecision] = useState<Decision | null>(null);
   const [engineResult, setEngineResult] = useState<EngineResult | null>(null);
 
   useEffect(() => {
     async function runEngine() {
-      // 1. Gather context from repository (naive demo calculation)
-      const checkIns = await repository.getRecentCheckIns(7);
-      const plan = await repository.getRoutinePlan();
-      
-      const irritationMax7d = checkIns.length > 0 ? Math.max(...checkIns.map(c => c.irritationLevel)) : 0;
-      const redFlags = Array.from(new Set(checkIns.flatMap(c => c.redFlags)));
-      
-      // Calculate adherence (naive: completed steps / expected steps)
-      let adherence7d = 1.0;
-      if (checkIns.length > 0 && plan) {
-        const expectedPerDay = plan.morningSteps.length + plan.eveningSteps.length;
-        const totalCompleted = checkIns.reduce((sum, c) => sum + c.completedStepIds.length, 0);
-        const totalExpected = checkIns.length * expectedPerDay;
-        adherence7d = totalExpected > 0 ? totalCompleted / totalExpected : 1.0;
-      }
-
-      const daysSinceRoutineChange = plan ? Math.floor((clock.today().getTime() - new Date(plan.changedAt).getTime()) / (1000 * 60 * 60 * 24)) : 100;
-
-      // Mock visual trend based on persona data or just neutral (0)
-      const visualTrend = 0;
-      const scanComparable = true;
-
-      const ctx: DecisionContext = {
-        adherence7d,
-        irritationMax7d,
-        redFlags,
-        scanComparable,
-        visualTrend,
-        daysSinceRoutineChange,
-        irritationReports7d: checkIns.filter(c => c.irritationLevel > 0).length,
-        scanCount14d: 2,
-        checkinCount7d: checkIns.length
-      };
-
-      // 2. Run deterministic engine
-      const result = decide(ctx);
+      // Fuse probe + camera + check-ins into signals, then run the deterministic engine.
+      const snap = await loadSkinSnapshot();
+      const result = snap.result;
       setEngineResult(result);
 
       // 3. Save decision
@@ -131,13 +107,13 @@ export default function DecisionPage() {
         </div>
         <div>
           <h2 className={cn("font-bold text-lg mb-1", ribbonConfig.text)}>
-            {t(decision.copyKey)}
+            {tr(decision.copyKey)}
           </h2>
           <ul className="space-y-1 mt-3">
             {decision.reasons.map((r, i) => (
               <li key={i} className="text-sm opacity-90 flex items-start gap-2">
                 <span className="mt-1.5 w-1 h-1 rounded-full bg-current shrink-0" />
-                {t(r)}
+                {tr(r)}
               </li>
             ))}
           </ul>
@@ -153,9 +129,12 @@ export default function DecisionPage() {
           <ul className="space-y-2">
             {decision.inputsUsed.map((input, idx) => (
               <li key={idx} className="flex justify-between border-b border-surface-100 last:border-0 pb-2 last:pb-0">
-                <span className="text-navy-500 font-mono text-xs">{input.field}</span>
+                <span className="text-navy-500 font-mono text-xs">
+                  {input.field}
+                  <span className="block font-sans text-[10px] text-navy-400">{tr(`decision.provenance.${PROVENANCE_KEY[input.source]}`)}</span>
+                </span>
                 <span className="font-medium text-navy-900">
-                  {typeof input.value === "boolean" ? (input.value ? "হ্যাঁ" : "না") : input.value}
+                  {typeof input.value === "boolean" ? (input.value ? "হ্যাঁ" : "না") : String(input.value)}
                 </span>
               </li>
             ))}
@@ -173,7 +152,7 @@ export default function DecisionPage() {
             return (
               <Link
                 key={action}
-                href={isEmergency ? "/bn/referral" : "/bn/home"}
+                href={isEmergency ? "/bn/expert" : "/bn/home"}
                 className={cn(
                   "w-full flex items-center justify-between p-4 rounded-xl border transition-all duration-200 font-medium",
                   isEmergency 
@@ -181,7 +160,7 @@ export default function DecisionPage() {
                     : "bg-white text-navy-900 border-surface-200 hover:border-surface-300 shadow-sm"
                 )}
               >
-                <span>{t(`actions.${action}`)}</span>
+                <span>{tr(`decision.actions.${action}`)}</span>
                 <ArrowRight size={18} opacity={isEmergency ? 1 : 0.4} />
               </Link>
             );

@@ -1,0 +1,9 @@
+{
+  "_comment": "Shared by src/lib/constants.ts (browser live gate) and services/vision. blur = variance of the 3x3 Laplacian of the grayscale face crop resized to 256 px wide.",
+  "minBlurScore": 100,
+  "minBrightness": 80,
+  "maxBrightness": 230,
+  "minFaceFill": 0.25,
+  "maxYawDeg": 20,
+  "maxPitchDeg": 20
+}

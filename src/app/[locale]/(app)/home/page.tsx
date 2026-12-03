@@ -16,14 +16,8 @@ export default function HomePage() {
 
   useEffect(() => {
     async function loadData() {
-      let plan = await repository.getRoutinePlan();
-      
-      // Demo Fix: If profile exists in localStorage but routine is missing from memory
-      // (e.g. user refreshed the page), automatically re-seed the demo data!
-      if (!plan && profile) {
-        await repository.loadPersona("persona-a");
-        plan = await repository.getRoutinePlan();
-      }
+      // (after a refresh the app layout restores the active demo persona before this runs)
+      const plan = await repository.getRoutinePlan();
 
       setRoutine(plan);
 

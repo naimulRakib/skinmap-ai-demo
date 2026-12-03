@@ -16,6 +16,7 @@
 export type DataSource =
   | "user-reported"   // User typed or selected this value
   | "image-estimated" // Derived from image analysis (low confidence)
+  | "device-measured" // Measured by the skin probe (or its simulator)
   | "external"        // From a third-party API (weather, etc.)
   | "rule-derived";   // Computed by the decision engine
 

@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "ts": 0,
+  "quality": {
+    "blur": 3969.9,
+    "brightness": 164.3,
+    "yaw": 4.0,
+    "pitch": 1.4,
+    "ok": true,
+    "reasons": []
+  },
+  "ita": 39.4,
+  "toneGroup": {
+    "fitzpatrick": 3,
+    "monk": 3
+  },
+  "regions": [
+    {
+      "name": "forehead",
+      "rednessIdx": 14.21,
+      "spotCount": 16,
+      "spotAreaPct": 2.11,
+      "shineIdx": 0.0,
+      "textureIdx": 0.928,
+      "confidence": 1.0
+    },
+    {
+      "name": "nose",
+      "rednessIdx": 18.64,
+      "spotCount": 3,
+      "spotAreaPct": 2.85,
+      "shineIdx": 0.0,
+      "textureIdx": 0.74,
+      "confidence": 1.0
+    },
+    {
+      "name": "rightCheek",
+      "rednessIdx": 18.16,
+      "spotCount": 1,
+      "spotAreaPct": 4.28,
+      "shineIdx": 0.0,
+      "textureIdx": 1.469,
+      "confidence": 1.0
+    },
+    {
+      "name": "leftCheek",
+      "rednessIdx": 18.4,
+      "spotCount": 1,
+      "spotAreaPct": 4.02,
+      "shineIdx": 0.0,
+      "textureIdx": 1.555,
+      "confidence": 1.0
+    },
+    {
+      "name": "chin",
+      "rednessIdx": 15.42,
+      "spotCount": 10,
+      "spotAreaPct": 3.37,
+      "shineIdx": 0.0,
+      "textureIdx": 1.162,
+      "confidence": 1.0
+    }
+  ],
+  "mode": "cached"
+}

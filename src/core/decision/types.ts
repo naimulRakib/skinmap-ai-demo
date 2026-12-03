@@ -1,4 +1,5 @@
 import type { DecisionState, AllowedAction, DataSource } from "@/db/schema";
+import type { SkinSignals } from "@/core/fusion/signals";
 
 export interface DecisionContext {
   adherence7d: number; // 0 to 100
@@ -10,6 +11,8 @@ export interface DecisionContext {
   checkinCount7d: number;
   visualTrend: -1 | 0 | 1; // -1: worse, 0: neutral, 1: better
   daysSinceRoutineChange: number;
+  /** fused probe/camera signals; absent when no probe data exists */
+  skin?: SkinSignals;
 }
 
 export interface RuleResult {

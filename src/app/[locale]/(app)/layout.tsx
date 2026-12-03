@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
+import { repository } from "@/adapters/store/repository";
+import { useAppStore } from "@/store/app-store";
 import { TabBar } from "@/components/layout/TabBar";
 import { DemoBadge } from "@/components/layout/DemoBadge";
 import { PhoneFrame } from "@/components/layout/PhoneFrame";
@@ -41,6 +43,23 @@ export default function AppLayout({ children }: AppLayoutProps) {
     [isDemoDirectorOpen, setDemoDirectorOpen]
   );
 
+  // Demo data (routine, scans, check-ins) lives in memory, so a browser refresh empties it while the profile
+  // survives in localStorage. Restore the ACTIVE persona once, before any page reads the repository
+  // (child effects run before this one, so pages wait for `ready`).
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (useAppStore.getState().profile && !(await repository.getRoutinePlan())) {
+        await repository.loadPersona(useDemoStore.getState().activePersonaId);
+      }
+      if (live) setReady(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -63,7 +82,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             "pb-[84px]" // tab bar height + safe area
           )}
         >
-          {children}
+          {ready ? children : null}
         </main>
 
         {/* Bottom tab bar — fixed */}

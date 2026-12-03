@@ -1,0 +1,185 @@
+{
+  "_comment": "SkinMap probe BLE protocol v1. Single source of truth for the firmware (generated protocol_gen.h), the Web Bluetooth codec (src/core/sensor/ble-codec.ts) and the Python reference codec (services/device-sim). Little-endian. value = raw / scale; optional fields are present only if their flag bit is set (absent bytes are zero). Run `npm run ble:gen` after editing.",
+  "version": 1,
+  "deviceNamePrefix": "SkinMap-Probe",
+  "service": "7538e45c-9729-4a92-b4ea-16ed40385ec1",
+  "characteristics": {
+    "data": "e9fe178d-e5e9-451d-8b61-011859b38bb2",
+    "command": "f4753a71-790e-4ce2-b8f3-643a630238f8",
+    "event": "f77f438a-1a10-4f11-b04a-3bcb19dbaf9e",
+    "info": "64ef2820-2480-4081-bc74-ceeaaaaa0b77"
+  },
+  "zones": [
+    "forehead",
+    "nose",
+    "leftCheek",
+    "rightCheek",
+    "chin"
+  ],
+  "flags": {
+    "contact": 0,
+    "tewl": 1,
+    "ph": 2,
+    "sebum": 3,
+    "indices": 4
+  },
+  "fields": [
+    {
+      "name": "v",
+      "type": "u8"
+    },
+    {
+      "name": "flags",
+      "type": "u8"
+    },
+    {
+      "name": "zone",
+      "type": "u8"
+    },
+    {
+      "name": "batteryPct",
+      "type": "u8"
+    },
+    {
+      "name": "seq",
+      "type": "u32"
+    },
+    {
+      "name": "uptimeMs",
+      "type": "u32"
+    },
+    {
+      "name": "skinTempC",
+      "type": "i16",
+      "scale": 100
+    },
+    {
+      "name": "ambientTempC",
+      "type": "i16",
+      "scale": 100
+    },
+    {
+      "name": "ambientRH",
+      "type": "u16",
+      "scale": 100
+    },
+    {
+      "name": "hydrationAU",
+      "type": "u16",
+      "scale": 10
+    },
+    {
+      "name": "tewl",
+      "type": "u16",
+      "scale": 10,
+      "flag": "tewl"
+    },
+    {
+      "name": "ph",
+      "type": "u16",
+      "scale": 100,
+      "flag": "ph"
+    },
+    {
+      "name": "sebumUgCm2",
+      "type": "u16",
+      "scale": 10,
+      "flag": "sebum"
+    },
+    {
+      "name": "spectral.f415",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f445",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f480",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f515",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f555",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f590",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f630",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.f680",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.clear",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "spectral.nir",
+      "type": "u16",
+      "scale": 10000
+    },
+    {
+      "name": "melaninIndex",
+      "type": "u16",
+      "scale": 10,
+      "flag": "indices"
+    },
+    {
+      "name": "erythemaIndex",
+      "type": "u16",
+      "scale": 10,
+      "flag": "indices"
+    }
+  ],
+  "commands": {
+    "start": 1,
+    "stop": 2,
+    "setZone": 3,
+    "calibrate": 4
+  },
+  "calibrateProbes": [
+    "ph4",
+    "ph7",
+    "whiteTile",
+    "dry"
+  ],
+  "events": {
+    "hello": 1,
+    "ack": 2,
+    "error": 3,
+    "calibrated": 4
+  },
+  "errors": {
+    "badCommand": 1,
+    "badArgument": 2,
+    "calibrationFailed": 3,
+    "sensorFault": 4
+  },
+  "optics": {
+    "_comment": "Demo-grade optics; must equal services/device-sim/device_sim/physics.py (checked by a test).",
+    "scatter": 0.75,
+    "melK": {
+      "f555": 0.75,
+      "f630": 0.45,
+      "f680": 0.35
+    }
+  }
+}

@@ -8,9 +8,17 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "contracts:export": "node scripts/export-schemas.mts",
+    "setup:vision": "node scripts/setup-mediapipe.mjs",
+    "predev": "node scripts/setup-mediapipe.mjs",
+    "prebuild": "node scripts/setup-mediapipe.mjs",
+    "ble:gen": "node scripts/gen-ble.mts",
+    "firmware:test": "make -C firmware/esp32-probe test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "clsx": "^2.1.1",
     "framer-motion": "^14.1.0",
     "lucide-react": "^1.55.0",
@@ -31,6 +39,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-bluetooth": "^0.0.22",
     "@vitejs/plugin-react": "^6.1.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",

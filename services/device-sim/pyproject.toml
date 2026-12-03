@@ -1,0 +1,15 @@
+[project]
+name = "device-sim"
+version = "0.1.0"
+description = "Virtual SkinMap skin probe: emits the same SensorPacket stream as the ESP32 firmware"
+requires-python = ">=3.11"
+dependencies = ["websockets>=13", "jsonschema>=4.21"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["device_sim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

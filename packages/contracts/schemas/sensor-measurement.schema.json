@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "deviceId": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "ble",
+        "sim"
+      ]
+    },
+    "zone": {
+      "type": "string",
+      "enum": [
+        "forehead",
+        "nose",
+        "leftCheek",
+        "rightCheek",
+        "chin"
+      ]
+    },
+    "startedAt": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "endedAt": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "samples": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "skinTempC": {
+      "type": "number"
+    },
+    "ambientTempC": {
+      "type": "number"
+    },
+    "ambientRH": {
+      "type": "number"
+    },
+    "tewl": {
+      "type": "number"
+    },
+    "hydrationAU": {
+      "type": "number"
+    },
+    "ph": {
+      "type": "number"
+    },
+    "sebumUgCm2": {
+      "type": "number"
+    },
+    "melaninIndex": {
+      "type": "number"
+    },
+    "erythemaIndex": {
+      "type": "number"
+    },
+    "quality": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "deviceId",
+    "source",
+    "zone",
+    "startedAt",
+    "endedAt",
+    "samples",
+    "skinTempC",
+    "ambientTempC",
+    "ambientRH",
+    "hydrationAU",
+    "quality"
+  ],
+  "additionalProperties": false
+}

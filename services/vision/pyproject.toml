@@ -1,0 +1,15 @@
+[project]
+name = "vision-service"
+version = "0.1.0"
+description = "SkinMap face-skin analysis API (classical CV now; acne/wrinkle models plug in later)"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "opencv-python-headless", "fastapi", "uvicorn[standard]", "python-multipart", "jsonschema"]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "pillow"]
+
+[tool.setuptools]
+packages = ["vision_service"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
