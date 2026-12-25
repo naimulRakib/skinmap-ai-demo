@@ -16,17 +16,32 @@ cd services/device-sim && python3 -m venv .venv && .venv/bin/pip install -e '.[d
 ML models (`services/vision/models/*.onnx`) are not in git. Build them with the steps in `ml/README.md`,
 or copy the folder from a machine that has them. Without them the scan still works, but shows no acne or wrinkle results.
 
-Optional: put `ANTHROPIC_API_KEY=...` in `.env.local` so the assistant answers with Claude.
-Without it the assistant answers from built-in Bengali summaries (still correct, just less conversational).
+The synthetic face set for the labelling page also needs `ml/.venv` (see `ml/README.md`).
+
+**Claude.** Without an API key the app answers from its own Bengali rules and says so. A Claude Pro plan does not include API access;
+that is a separate, pay-as-you-go Console account. The Pro plan does cover Claude Code, which is how section 3b shows Claude live.
 
 ## 2. Start
 
 ```bash
-npm run demo          # builds if needed, starts all 3 services, prints READY; Ctrl-C stops everything
+npm run demo              # starts everything, prints READY and the admin password; Ctrl-C stops it
+PORT=3100 npm run demo    # when another program uses port 3000
 ```
+
+The demo keeps its own data in `.demo-data/`. It never reads or changes `.data/` or `.dataset/`. `npm run demo:reset` clears it.
 
 Open **http://localhost:3000/bn in Chrome** on a laptop. The camera needs localhost or HTTPS, and Bluetooth works only in Chrome or Edge (not on an iPhone).
 On a projector the app is shown inside a phone frame. Press **D** for the Demo Director (switch persona, time-travel, force offline, show talking points).
+
+## 2b. The 3-minute pitch (competition)
+
+- **Words, clicks and answers to likely questions:** `pitch/PITCH.md` (Bengali). Change a line in `pitch/pitch.json`, not there.
+- **Film with the words as subtitles:** `npm run pitch` while the demo runs on port 3100 (after `npm run demo:reset`). Writes `pitch/skinmap-pitch.mp4` and `.srt`; takes about two minutes. It is silent: speak over it, or play it if the live demo fails.
+- **Route:** `/bn` (problem) → **প্রোবটি 3D-তে দেখুন** `/bn/probe` (arrow keys change the scene) → **অ্যাপ খুলুন** (sample person, premium on, 90-second guide beside the phone) → **শেষ, ব্যবসার অংশে ফিরুন**.
+- Open `/bn/probe` and start one scan before the judges arrive, so the 3D and face models are already loaded.
+- If the scan has not finished after 15 seconds, press the next step and carry on. For a judge who does not read Bengali, the front page has an **English** button.
+
+Which part answers which criterion: impact = সমস্যা + নিরাপত্তা, innovation and technical = the probe, নতুন কী and the app, business and scalability = ব্যবসা, presentation = this route.
 
 ## 3. The 6-minute script (patient app, then doctor portal)
 
@@ -47,6 +62,33 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 | 5:30 | Back in the app (**বিশেষজ্ঞ**) | The doctor's advice appears within 5 s → **পরিবর্তন গ্রহণ করুন** → open **রুটিন** | The new step carries the **ডাক্তারের পরামর্শে** badge. |
 | 5:50 | `/bn/doctor/api` | Press **Try it** | Clinics can pull the same data over a REST API (OpenAPI at `/api/v1/openapi.json`). |
 | 6:10 | Close | Press D → talking points | What's next: consented South Asian skin data and a real probe. |
+
+## 3b. What replaces the missing outside services
+
+| What | In the demo | Where the audience sees it is simulated |
+|---|---|---|
+| bKash | A payment page on this computer, called with the same requests as the real one | On the button and on the page |
+| Dermatologists' review | 19 items; two fictional doctors have voted | Banner on the review page, "ডেমো যাচাই" in the app |
+| Consented face photos | 298 drawn faces with two simulated experts | "SYNTHETIC" on each picture, notice on the page |
+| Training the Bangladeshi model | Really run on the drawn faces, with really measured results | Under the result table |
+| Claude API | Rule-based Bengali answers | "নিয়মভিত্তিক সারাংশ" |
+
+Reminders with the app closed are **real** (needs internet and Chrome). Switch notifications on before the judges arrive: Chrome took about 30 seconds to connect the first time, and the page shows when it is ready.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | New Chrome window (not incognito) → **শুরু করুন** → answer the questions | The routine comes from these answers. |
+| 0:40 | More → account → **নতুন? অ্যাকাউন্ট খুলুন** | Data follows the person to another phone. |
+| 1:10 | **প্রিমিয়াম** → **ডেমো পেমেন্ট** → **পেমেন্ট সফল ধরে নিন** | Same steps as bKash. The app trusts bKash's own confirmation, not the return link. |
+| 1:40 | Agent → turn on notifications → **টেস্ট রিমাইন্ডার পাঠান** → close the tab | It arrives 8 seconds later with the app closed. |
+| 2:10 | `/bn/admin` (password in the terminal) → approve the waiting doctor | Nobody sees patients before a person has checked their BMDC number. |
+| 2:40 | `/bn/doctor/review` as demo doctor → **Approve** on "Warning signs" | Two approvals turn it to Reviewed. If the text changes, it goes back to draft. |
+| 3:10 | `/bn/label` as demo expert → label the open photo | Two blind opinions per photo, targets per skin tone, then training. |
+| 3:50 | Point at **ট্রেনিংয়ের মহড়া** | The whole process works. How good it is on real skin is unknown until real photos exist. |
+| 4:20 | In a terminal: `cd skinmap-ai && claude`, ask *"Use skinmap: who should I see first today, and why?"* | Claude itself, working on the app's data through our MCP server. Add `SKINMAP_URL=http://localhost:3100` in front when the port differs. |
+
+Try the whole list once on the presentation computer. For Claude Code, sign in with the Pro account and leave `ANTHROPIC_API_KEY` unset,
+otherwise it bills the API instead of the plan. It asks once whether to trust the `skinmap` server.
 
 ### Extra: the day agent, cloud photo analysis and expert labelling
 
@@ -91,8 +133,8 @@ The sensor page works without the Python simulator (built-in dummy probe).
 - **Acne model:** trained on ACNE04 (side-view clinical photos, East Asian patients, academic licence). Test-set lesion-count correlation is 0.73 and the severity grade is within one level 97% of the time. It has not been validated on frontal selfies or South Asian skin.
 - **Wrinkle model:** a published research model. Its output looks right, but its published accuracy could not be reproduced here, so it is labelled experimental and never drives decisions.
 - **Probe:** the ESP32 firmware compiles and is tested on the host, but has not yet been run on assembled hardware. Calibration against a Corneometer and a pH meter is still to do.
-- **Bangladeshi acne model:** does not exist yet. The collection, labelling and fine-tuning tools work; the consented data is still to be collected.
-- **Reminders with the app closed:** built and tested with a stand-in, not yet with a real phone. They need an account, HTTPS and one always-on server.
+- **Bangladeshi acne model:** does not exist yet. The collection, labelling and fine-tuning tools work; the consented data is still to be collected (about 200 people for a first try). The training result on `/bn/label` comes from drawn faces.
+- **Reminders with the app closed:** tested for real in Chrome on a computer (test reminder, page closed), not yet on a phone. They need an account, HTTPS and one always-on server.
 - **Payment:** the bKash code follows the v2 documentation and was tested against a stand-in, not against bKash itself.
 - **Accounts:** emails and phone numbers are not verified, and the admin checks BMDC numbers by hand.
 - **Medical content:** all rules and product texts are drafts until two dermatologists approve them at `/bn/doctor/review`.

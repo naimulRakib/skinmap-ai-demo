@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { DoctorBriefSchema, type DailyRecord, type DoctorBrief, type Patient, type PatientSummary } from "@/contracts";
 import { getBlock, ROUTINE_BLOCKS } from "@/core/routine/builder";
+import { bnDigits as bn } from "@/lib/format-bn";
 
 /**
  * Decision support for doctors: a structured brief over a patient's day-by-day record.
@@ -22,8 +23,8 @@ const SYSTEM = `You are a clinical decision-support assistant for a dermatologis
 monitoring app. You get the patient's profile, current routine and a day-by-day table (check-ins, routine adherence,
 irritation 0-3, red flags, probe readings: pH, TEWL in g/m2/h, hydration in AU, erythema index; camera acne count).
 
-- Write in clear clinical English for the doctor. Be concise.
-- Every trend finding must cite its evidence: the dates and the values, e.g. "pH 5.1 (Nov 6-12) -> 6.2 (Dec 1-5)".
+- Write every text field in clear, concise Bengali for the doctor, with Bengali digits. Keep pH and TEWL as they are.
+- Every trend finding must cite its evidence: the dates and the values, e.g. "pH ৫.১ (৬-১২ নভেম্বর), পরে ৬.২ (১-৫ ডিসেম্বর)".
 - Healthy reference points: skin surface pH about 4.7-5.5; facial TEWL above ~18 suggests barrier stress;
   hydration below ~35 AU reads as dry; erythema index above ~15 is visibly redder.
 - Routine suggestions may only use these block ids: ${ROUTINE_BLOCKS.map((b) => b.id).join(", ")}.
@@ -60,11 +61,16 @@ const avg = (xs: (number | undefined)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined;
 };
 
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("bn-BD", { day: "numeric", month: "long", timeZone: "UTC" });
+const FLAG: Record<string, string> = { swelling: "ফোলা", breathing: "শ্বাস নিতে কষ্ট", bleeding: "রক্তপাত", rapidChange: "দ্রুত পরিবর্তন", severePain: "তীব্র ব্যথা" };
+const STATE: Record<PatientSummary["status"], string> = { GREEN_KEEP: "অবস্থা ঠিক আছে", AMBER_STABLE: "নজরে রাখা দরকার", AMBER_UNCERTAIN: "তথ্য এখনো কম", AMBER_CONSISTENCY: "রুটিন বাদ পড়ছে", CORAL_REVIEW: "দেখা দরকার", CORAL_REFER: "এখনই দেখা দরকার" };
+const TREND = { improving: "ভালো হচ্ছে", worsening: "খারাপ হচ্ছে", stable: "স্থির", unknown: "গতি বলার সময় হয়নি" };
+
 export function templateBrief(p: Patient, s: PatientSummary): DoctorBrief {
   const days = p.days;
   const first = days.slice(0, Math.min(7, days.length));
   const recent = days.slice(-7);
-  const span = (ds: DailyRecord[]) => (ds.length ? `${ds[0].date}..${ds[ds.length - 1].date}` : "-");
+  const span = (ds: DailyRecord[]) => (ds.length ? `${day(ds[0].date)} থেকে ${day(ds[ds.length - 1].date)}` : "-");
   const findings: DoctorBrief["trendFindings"] = [];
   const concerns: string[] = [];
   const has = (id: string) => p.routine.steps.some((x) => x.blockId === id);
@@ -72,50 +78,50 @@ export function templateBrief(p: Patient, s: PatientSummary): DoctorBrief {
   const metric = (label: string, pick: (d: DailyRecord) => number | undefined, digits: number, minDelta: number) => {
     const a = avg(first.map(pick)), b = avg(recent.map(pick));
     if (a === undefined || b === undefined || days.length < 10 || Math.abs(b - a) < minDelta) return;
-    findings.push({ finding: `${label} ${b > a ? "rose" : "fell"} from ${a.toFixed(digits)} to ${b.toFixed(digits)}`, evidence: `mean ${span(first)} vs ${span(recent)}` });
+    findings.push({ finding: `${label} ${b > a ? "বেড়েছে" : "কমেছে"}: ${bn(a.toFixed(digits))} থেকে ${bn(b.toFixed(digits))}`, evidence: `গড়, ${span(first)}, তারপর ${span(recent)}` });
   };
-  metric("Skin pH", (d) => d.sensor?.ph, 2, 0.3);
-  metric("TEWL (g/m2/h)", (d) => d.sensor?.tewl, 1, 4);
-  metric("Hydration (AU)", (d) => d.sensor?.hydration, 0, 6);
-  metric("Erythema index", (d) => d.sensor?.erythema, 1, 4);
-  metric("Acne lesion count", (d) => d.scan?.acneCount, 0, 4);
-  metric("Routine adherence (%)", (d) => (d.checkedIn ? d.adherencePct : undefined), 0, 15);
+  metric("ত্বকের পিএইচ (pH)", (d) => d.sensor?.ph, 2, 0.3);
+  metric("পানি হারানো (TEWL)", (d) => d.sensor?.tewl, 1, 4);
+  metric("আর্দ্রতা", (d) => d.sensor?.hydration, 0, 6);
+  metric("লালচে ভাব", (d) => d.sensor?.erythema, 1, 4);
+  metric("ব্রণের সংখ্যা", (d) => d.scan?.acneCount, 0, 4);
+  metric("রুটিন মানা (%)", (d) => (d.checkedIn ? d.adherencePct : undefined), 0, 15);
 
   const flagged = days.filter((d) => d.redFlags.length).slice(-3);
-  for (const d of flagged) concerns.push(`Red flag on ${d.date}: ${d.redFlags.join(", ")}${d.note ? ` ("${d.note}")` : ""}`);
+  for (const d of flagged) concerns.push(`বিপদের লক্ষণ, ${day(d.date)}: ${d.redFlags.map((f) => FLAG[f] ?? f).join(", ")}${d.note ? ` ("${d.note}")` : ""}`);
   const ph = avg(recent.map((d) => d.sensor?.ph)), tewl = avg(recent.map((d) => d.sensor?.tewl));
   const hyd = avg(recent.map((d) => d.sensor?.hydration)), irr = Math.max(0, ...recent.map((d) => d.irritation));
-  if (ph !== undefined && ph > 5.5) concerns.push(`Alkaline skin surface: mean pH ${ph.toFixed(2)} over the last week`);
-  if (tewl !== undefined && tewl > 18) concerns.push(`Barrier stress: mean TEWL ${tewl.toFixed(1)} g/m2/h over the last week`);
-  if (hyd !== undefined && hyd < 35) concerns.push(`Dry skin: mean hydration ${hyd.toFixed(0)} AU`);
-  if (irr >= 2) concerns.push(`Self-reported irritation reached ${irr}/3 this week`);
-  if (s.adherence7d < 60 && s.daysTracked >= 7) concerns.push(`Low routine adherence (${s.adherence7d}% over 7 days): results cannot be judged yet`);
-  if (s.daysTracked < 7) concerns.push(`Only ${s.daysTracked} days of data: too early to judge`);
+  if (ph !== undefined && ph > 5.5) concerns.push(`ত্বকের পিএইচ বেশি: গত সপ্তাহে গড় ${bn(ph.toFixed(2))}`);
+  if (tewl !== undefined && tewl > 18) concerns.push(`ত্বকের বাধা দুর্বল: গত সপ্তাহে পানি হারানো (TEWL) গড়ে ${bn(tewl.toFixed(1))}`);
+  if (hyd !== undefined && hyd < 35) concerns.push(`শুষ্ক ত্বক: গড় আর্দ্রতা ${bn(hyd.toFixed(0))}`);
+  if (irr >= 2) concerns.push(`এ সপ্তাহে জ্বালা ৩-এর মধ্যে ${bn(irr)} পর্যন্ত উঠেছে`);
+  if (s.adherence7d < 60 && s.daysTracked >= 7) concerns.push(`রুটিন কম মানছেন (৭ দিনে ${bn(s.adherence7d)}%), তাই ফল এখনো বিচার করা যায় না`);
+  if (s.daysTracked < 7) concerns.push(`মাত্র ${bn(s.daysTracked)} দিনের তথ্য, এখনো বলার সময় হয়নি`);
 
   const suggestions: DoctorBrief["routineSuggestions"] = [];
   const barrier = (tewl ?? 0) > 18 || (ph ?? 0) > 5.5 || irr >= 2;
   if (barrier || flagged.length) {
     for (const id of ["gentle-exfoliant", "salicylic-acid-2-percent", "azelaic-acid-10"]) {
-      if (has(id)) suggestions.push({ action: "pause", blockId: id, period: "evening", rationale: "Pause active ingredients while the barrier recovers" });
+      if (has(id)) suggestions.push({ action: "pause", blockId: id, period: "evening", rationale: "ত্বকের বাধা সেরে ওঠা পর্যন্ত সক্রিয় উপাদান বন্ধ থাকুক" });
     }
-    if (!has("ceramide-moisturizer")) suggestions.push({ action: "add", blockId: "ceramide-moisturizer", period: "evening", rationale: "Barrier repair; lowers TEWL" });
+    if (!has("ceramide-moisturizer")) suggestions.push({ action: "add", blockId: "ceramide-moisturizer", period: "evening", rationale: "ত্বকের বাধা সারায়, পানি হারানো কমায়" });
   } else if ((hyd ?? 99) < 35 && !has("ceramide-moisturizer")) {
-    suggestions.push({ action: "add", blockId: "ceramide-moisturizer", period: "evening", rationale: "Low hydration" });
+    suggestions.push({ action: "add", blockId: "ceramide-moisturizer", period: "evening", rationale: "আর্দ্রতা কম" });
   }
   const acne = avg(recent.map((d) => d.scan?.acneCount));
   if (!barrier && acne !== undefined && acne > 15 && !has("salicylic-acid-2-percent") && s.adherence7d >= 60) {
-    suggestions.push({ action: "add", blockId: "salicylic-acid-2-percent", period: "evening", rationale: `Persistent lesion burden (about ${acne.toFixed(0)} lesions)` });
+    suggestions.push({ action: "add", blockId: "salicylic-acid-2-percent", period: "evening", rationale: `ব্রণ কমছে না (প্রায় ${bn(acne.toFixed(0))}টি)` });
   }
 
   const questions = [
-    ...(flagged.length || barrier ? ["Any new product, cosmetic or medication started in the last two weeks?"] : []),
-    ...(barrier ? ["How often is the exfoliating or acid product actually used?"] : []),
-    ...(s.adherence7d < 60 ? ["What makes the routine hard to follow (cost, time, side effects)?"] : []),
-    "Daily sun exposure and sunscreen use?",
+    ...(flagged.length || barrier ? ["গত দুই সপ্তাহে নতুন কোনো পণ্য, প্রসাধনী বা ওষুধ শুরু করেছেন?"] : []),
+    ...(barrier ? ["এক্সফোলিয়েন্ট বা এসিডের পণ্য আসলে কত ঘন ঘন ব্যবহার করছেন?"] : []),
+    ...(s.adherence7d < 60 ? ["রুটিন মানতে বাধা কী: খরচ, সময়, না পার্শ্বপ্রতিক্রিয়া?"] : []),
+    "দিনে কতক্ষণ রোদে থাকেন, সানস্ক্রিন মাখেন?",
   ];
 
   return {
-    summary: `${p.displayName}: engine status ${s.status.replace("_", " ").toLowerCase()}, ${s.trend} trend, ${s.adherence7d}% adherence over 7 days, ${s.daysTracked} days tracked.`,
+    summary: `${p.displayName}: ${STATE[s.status]}, ${TREND[s.trend]}। ৭ দিনে ${bn(s.adherence7d)}% রুটিন মেনেছেন, মোট ${bn(s.daysTracked)} দিনের তথ্য আছে।`,
     trendFindings: findings,
     concerns,
     suggestedQuestions: questions,

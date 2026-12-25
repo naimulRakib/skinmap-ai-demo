@@ -1,6 +1,7 @@
 """The whole Bangladeshi model in one command, after pressing export on /bn/label:
 
     python -m acne.train_bd              prepare -> check there is enough data -> fine-tune -> compare on the BD test people
+    python -m acne.train_bd --demo       the same on the DRAWN demo faces (.demo-data); never installs, says nothing about real skin
     python -m acne.train_bd --install    the same, then put the new model into services/vision, only if it is better
 
 "Better" = a higher AP on the Bangladeshi test people in at least 95% of 1,000 resamples of those people, a count error that
@@ -74,14 +75,18 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--trial", action="store_true", help="run every step on too little data, a few batches only; never installs")
+    ap.add_argument("--demo", action="store_true", help="use the drawn demo faces; result goes to src/content/demo-training.json for /bn/label")
     a = ap.parse_args()
-    if not (a.dataset / "export.json").exists():
+    name = "export-demo.json" if a.demo else "export.json"
+    if a.demo:
+        a.dataset, a.data, a.out, a.install = ROOT / ".demo-data" / "dataset", ML / "data_bd_demo", ML / "runs" / "acne_bd_demo", False
+    if not (a.dataset / name).exists():
         raise SystemExit("no export yet: open /bn/label and press export")
     if not a.init.exists():
         raise SystemExit(f"no starting model at {a.init}: train it first (ml/README.md)")
     installed = a.out / "installed.pt"
     current = installed if installed.exists() else a.init   # the model to beat
-    recs = convert(a.dataset, a.data)
+    recs = convert(a.dataset, a.data, name)
     missing = gaps(recs)
     if missing:
         print("not enough data:", *missing, sep="\n  ")
@@ -99,6 +104,10 @@ def main() -> None:
     report = {**v, "people": n, "test_people": len({r["person"] for r in test}), "test_metrics": new_m}
     (a.out / "comparison.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(v, indent=2))
+    if a.demo:
+        out = {k: report[k] for k in ("old_ap", "new_ap", "new_wins", "old_count_mae", "new_count_mae", "per_tone", "better", "people", "test_people")}
+        (ROOT / "src" / "content" / "demo-training.json").write_text(json.dumps({**out, "epochs": a.epochs}, indent=2) + "\n")
+        return print("demo run on drawn faces: shows that the process works, not how good a model for real skin would be")
     if a.trial:
         return print("trial run: every step works; the numbers mean nothing")
     if not v["better"]:

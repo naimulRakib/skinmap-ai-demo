@@ -1,6 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useDemoStore } from "@/store/demo-store";
 
 interface PhoneFrameProps {
   children: React.ReactNode;
@@ -10,10 +14,10 @@ interface PhoneFrameProps {
 /**
  * Desktop phone frame — centers the app in a phone-sized frame on desktop.
  * On mobile (<640px), renders children directly with no frame.
- * On desktop/projector, shows a navy frame with optional talking points panel.
+ * On desktop/projector, shows a navy frame with an optional 90-second guide.
  *
  * Design principle: judges see a phone-in-frame on the projector, not a
- * stretched web app. The talking points help the presenter.
+ * stretched web app. The guide helps the presenter.
  */
 export function PhoneFrame({ children, showTalkingPoints = false }: PhoneFrameProps) {
   // Children are rendered exactly once; `sm:` classes turn the wrappers into the
@@ -34,7 +38,7 @@ export function PhoneFrame({ children, showTalkingPoints = false }: PhoneFramePr
         <div className="h-full sm:h-auto sm:flex-1 sm:overflow-hidden sm:pt-7">{children}</div>
       </div>
 
-      {/* Talking points panel (toggle with D key or Demo Director), desktop only */}
+      {/* Presenter guide (Demo Director, D key), desktop only */}
       {showTalkingPoints && (
         <div className="hidden sm:block">
           <TalkingPointsPanel />
@@ -44,44 +48,49 @@ export function PhoneFrame({ children, showTalkingPoints = false }: PhoneFramePr
   );
 }
 
-/**
- * Side panel with presenter talking points — shown on desktop/projector only.
- * Press D or use the Demo Director to toggle.
- */
+/** The route through the app. Budgets add up to 90 seconds; the 3D probe page before it takes the other 30 of the two product minutes. */
+const STEPS = [
+  { href: "/bn/scan", sec: 25, title: "মুখ স্ক্যান", text: "ক্যামেরার দিকে সোজা তাকান, ছবি নিজেই উঠবে। ব্রণের সংখ্যা আর ত্বকের রঙ দেখান।" },
+  { href: "/bn/decision", sec: 15, title: "কেন এই সিদ্ধান্ত", text: "প্রতিটি তথ্যের উৎস দেখান। সিদ্ধান্ত নেয় লেখা নিয়ম, এআই নয়।" },
+  { href: "/bn/agent", sec: 20, title: "এজেন্ট", text: "তৈরি বাক্যটিতে চাপ দিন। রিমাইন্ডার তালিকায় যোগ হয়।" },
+  { href: "/bn/expert", sec: 30, title: "ডাক্তার", text: "শেয়ার করুন, তারপর নিচের বোতামে ডাক্তারের দিকটা খুলুন।" },
+];
+const bn = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
+const clock = (s: number) => `${bn(Math.floor(s / 60))}:${bn(s % 60).padStart(2, "০")}`;
+
+/** Guide beside the phone, desktop only. Opened by the front page's button, or from the Demo Director (D). */
 function TalkingPointsPanel() {
-
-  const points = [
-    { time: "০-২০ সে", text: "সম্মতি আগে: মুখের ছবি বিশ্লেষণে আলাদা সম্মতি, ছবি নিজের সার্ভারেই থাকে।" },
-    { time: "২০-৭০ সে", text: "লাইভ স্ক্যান: ৪৭৮ বিন্দুতে মুখ চেনা, আলো/কোণ যাচাই, তারপর ব্রণ গণনা ও ত্বকের রঙ। চাইলে গ্যালারির ছবি।" },
-    { time: "৭০-১১০ সে", text: "প্রোব: পিএইচ, পানি হারানো (TEWL), আর্দ্রতা, লালচে ভাব। সিমুলেটর বা ব্লুটুথ, উৎস সবসময় লেখা থাকে।" },
-    { time: "১১০-১৫০ সে", text: "ফিউশন: ক্যামেরা + সেন্সর + চেক-ইন মিলিয়ে সিদ্ধান্ত। 'কেন এই সিদ্ধান্ত?' পাতায় প্রতিটি তথ্যের উৎস।" },
-    { time: "১৫০-১৯০ সে", text: "সহকারী: বাংলায় ব্যাখ্যা, নিরাপত্তা ছাঁকনি পেরিয়ে। বিপদচিহ্ন লিখলে সঙ্গে সঙ্গে জরুরি পরামর্শ।" },
-    { time: "১৯০-২২০ সে", text: "সততা: বলিরেখা পরীক্ষামূলক, সিমুলেটেড ডেটা চিহ্নিত, এটি চিকিৎসকের বিকল্প নয়।" },
-    { time: "২২০-২৪০ সে", text: "পরের ধাপ: দক্ষিণ এশীয় ত্বকের সম্মতিভিত্তিক ডেটা ও আসল প্রোব। আপনার ত্বক বদলায়, আপনার যত্নও শিখুক।" },
-  ];
-
+  const pathname = usePathname();
+  const startedAt = useDemoStore((s) => s.tourStartedAt);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!startedAt) return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0), id = setInterval(tick, 1000);
+    return () => { clearTimeout(first); clearInterval(id); };
+  }, [startedAt]);
+  const elapsed = startedAt && now ? Math.max(0, Math.floor((now - startedAt) / 1000)) : null;
+  const at = (i: number) => STEPS.slice(0, i).reduce((a, s) => a + s.sec, 0);
 
   return (
-    <div
-      id="talking-points-panel"
-      className="w-72 bg-navy-900/90 backdrop-blur-xl rounded-2xl p-5 border border-navy-700 self-center"
-    >
-      <h2 className="text-white font-display text-sm font-semibold mb-4 opacity-60 uppercase tracking-widest">
-        Talking Points
-      </h2>
-      <ol className="space-y-4">
-        {points.map((point, i) => (
-          <li key={i} className="flex gap-3">
-            <span className="text-teal-400 text-xs font-mono font-semibold mt-0.5 whitespace-nowrap">
-              {point.time}
-            </span>
-            <p className="text-white/80 text-sm leading-relaxed">{point.text}</p>
+    <nav id="talking-points-panel" aria-label="৯০ সেকেন্ডের ডেমো" className="w-80 text-white">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-display text-xl font-semibold">৯০ সেকেন্ডের ডেমো</h2>
+        {elapsed !== null && elapsed < 600 && <span role="timer" className={cn("text-xl tabular-nums", elapsed > 90 ? "text-amber" : "text-teal-300")}>{clock(elapsed)}</span>}
+      </div>
+      <ol className="mt-3 space-y-2">
+        {STEPS.map((s, i) => (
+          <li key={s.href}>
+            <Link href={s.href} aria-current={pathname === s.href ? "step" : undefined}
+              className={cn("block rounded-xl px-4 py-3", pathname === s.href ? "bg-teal-700" : "bg-navy-900 hover:bg-navy-800")}>
+              <span className="flex justify-between font-semibold">{s.title}<span className="text-sm font-normal text-white/70">{clock(at(i))}</span></span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-white/80">{s.text}</span>
+            </Link>
           </li>
         ))}
       </ol>
-      <p className="mt-4 pt-4 border-t border-navy-700 text-xs text-white/40 text-center">
-        D কী চাপুন বা লোগো লং-প্রেস করুন
-      </p>
-    </div>
+      <a href="/bn/doctor" target="_blank" rel="noopener" className="mt-2 flex items-center rounded-xl px-4 text-teal-300 underline underline-offset-4">ডাক্তারের দিক খুলুন (নতুন ট্যাব)</a>
+      <Link href="/bn#business" className="mt-3 flex items-center justify-center rounded-xl bg-amber font-semibold text-navy-950">শেষ, ব্যবসার অংশে ফিরুন</Link>
+    </nav>
   );
 }

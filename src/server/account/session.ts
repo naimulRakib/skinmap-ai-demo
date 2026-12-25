@@ -82,5 +82,5 @@ export const isPremium = (u: SessionUser | null) => !!u && u.premiumUntil > Date
 export function demoUser(role: "doctor" | "expert"): UserRow {
   const id = `demo-${role}`;
   return one<UserRow>("SELECT * FROM users WHERE id = ?", id)
-    ?? createUser({ id, login: id, name: role === "doctor" ? "Dr. Demo" : "ডেমো বিশেষজ্ঞ", passHash: "none", role, status: "active", demo: true })!;
+    ?? createUser({ id, login: id, name: role === "doctor" ? "ডেমো ডাক্তার" : "ডেমো বিশেষজ্ঞ", passHash: "none", role, status: "active", demo: true })!;
 }

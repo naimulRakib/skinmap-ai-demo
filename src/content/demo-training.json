@@ -1,0 +1,29 @@
+{
+  "old_ap": 0.7626,
+  "new_ap": 0.9239,
+  "new_wins": 1.0,
+  "old_count_mae": 1.5,
+  "new_count_mae": 0.944,
+  "per_tone": {
+    "3": {
+      "old": 0.7885,
+      "new": 0.9549
+    },
+    "4": {
+      "old": 0.8612,
+      "new": 0.9136
+    },
+    "5": {
+      "old": 0.7713,
+      "new": 0.9403
+    },
+    "6": {
+      "old": 0.7114,
+      "new": 0.923
+    }
+  },
+  "better": true,
+  "people": 292,
+  "test_people": 54,
+  "epochs": 4
+}

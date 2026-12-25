@@ -38,10 +38,12 @@ function Ring({ pct }: { pct: number }) {
   );
 }
 
+interface Reviewed { ids: string[]; demo: boolean }
+
 function StepCard({ step, index, last, done, onToggle, skin, reviewed }: {
   step: RoutineStep; index: number; last: boolean; done: boolean; onToggle: () => void; skin: SkinState | null;
   /** product ids approved by dermatologists; null = not known (offline) */
-  reviewed: string[] | null;
+  reviewed: Reviewed | null;
 }) {
   const [open, setOpen] = useState(false);
   const b = getBlock(step.blockId);
@@ -67,7 +69,7 @@ function StepCard({ step, index, last, done, onToggle, skin, reviewed }: {
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className={cn("font-semibold text-navy-900", done && "line-through decoration-teal-500")}>{step.nameBn}</h3>
               {b && <span className="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] text-slate-600">{b.categoryBn}</span>}
-              {b && reviewed && <span className={cn("rounded-full px-2 py-0.5 text-[10px]", reviewed.includes(b.id) ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-900")}>{reviewed.includes(b.id) ? "বিশেষজ্ঞ যাচাই করেছেন" : "খসড়া, যাচাই বাকি"}</span>}
+              {b && reviewed && <span className={cn("rounded-full px-2 py-0.5 text-[10px]", reviewed.ids.includes(b.id) ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-900")}>{reviewed.ids.includes(b.id) ? (reviewed.demo ? "ডেমো যাচাই" : "বিশেষজ্ঞ যাচাই করেছেন") : "খসড়া, যাচাই বাকি"}</span>}
               {byDoctor && <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-semibold text-white"><Stethoscope size={10} aria-hidden /> ডাক্তারের পরামর্শে</span>}
             </div>
             <p className="mt-1 text-sm leading-relaxed text-navy-500">{b?.whyBn ?? step.whyBn}</p>
@@ -112,9 +114,9 @@ export default function RoutinePage() {
   const [routine, setRoutine] = useState<RoutinePlan | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   const [skin, setSkin] = useState<SkinState | null>(null);
-  const [reviewed, setReviewed] = useState<string[] | null>(null);
+  const [reviewed, setReviewed] = useState<Reviewed | null>(null);
   useEffect(() => {
-    fetch("/api/content/status").then((r) => (r.ok ? r.json() : null)).then((d) => d && setReviewed(d.reviewedBlocks), () => undefined);
+    fetch("/api/content/status").then((r) => (r.ok ? r.json() : null)).then((d) => d && setReviewed({ ids: d.reviewedBlocks, demo: d.demo }), () => undefined);
   }, []);
   const [period, setPeriod] = useState<"morning" | "evening">(() => defaultPeriod(clock.now()));
   const [today] = useState(() => localDay(clock.today()));

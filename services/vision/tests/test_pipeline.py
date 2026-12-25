@@ -47,6 +47,21 @@ def test_blur_darkness_and_overexposure_are_flagged():
     assert "too_bright" in bright["reasons"]
 
 
+def test_dark_skin_in_good_light_is_not_called_a_dark_room():
+    skin = np.zeros(IMG.shape[:2], np.uint8)
+    pts = (np.array(LM)[:, :2] * [IMG.shape[1], IMG.shape[0]]).astype(np.int32)
+    cv2.fillConvexPoly(skin, cv2.convexHull(pts), 1)
+    for eye in (OPEN_EYES := ([33, 133, 159, 145], [263, 362, 386, 374])):
+        x0, y0 = pts[eye].min(0); x1, y1 = pts[eye].max(0)
+        skin[y0:y1 + 1, x0:x1 + 1] = 0
+    dark_skin = np.where(skin[..., None] == 1, IMG * 0.4, IMG).astype(np.uint8)
+    for eye in OPEN_EYES:  # whites of the eyes as a camera sees them in daylight
+        x0, y0 = pts[eye].min(0); x1, y1 = pts[eye].max(0)
+        dark_skin[y0:y1 + 1, x0:x0 + (x1 - x0) // 4] = 190
+    q = pipeline.analyze(dark_skin, LM)["quality"]
+    assert q["brightness"] < 80 and "too_dark" not in q["reasons"]
+
+
 def test_symmetric_cheeks_are_similar():
     r = {g["name"]: g for g in pipeline.analyze(IMG, LM)["regions"]}
     assert abs(r["leftCheek"]["rednessIdx"] - r["rightCheek"]["rednessIdx"]) < 3

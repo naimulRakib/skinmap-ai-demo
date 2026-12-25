@@ -58,7 +58,7 @@ describe("read endpoints", () => {
   });
   it("returns a patient, their timeline, and 404s for unknown ids", async () => {
     const p = await (await getPatient(get("/api/v1/patients/p-nusrat"), ctx("p-nusrat"))).json();
-    expect(p.patient.displayName).toBe("Nusrat J.");
+    expect(p.patient.displayName).toBe("নুসরাত জা.");
     expect(p.routine.steps.some((s: { nameEn: string }) => s.nameEn.includes("exfoliant"))).toBe(true);
     const t = await (await getTimeline(get("/api/v1/patients/p-nusrat/timeline?days=14"), ctx("p-nusrat"))).json();
     expect(t.days).toHaveLength(14);
@@ -137,12 +137,12 @@ describe("doctor AI", () => {
   it("rule-based brief finds the story in the data", () => {
     const b = templateBrief(nusrat, s(nusrat));
     expect(b.trendFindings.some((f) => /pH/.test(f.finding))).toBe(true);
-    expect(b.concerns.some((c) => /TEWL|Alkaline/.test(c))).toBe(true);
+    expect(b.concerns.some((c) => /TEWL|পিএইচ/.test(c))).toBe(true);
     expect(b.routineSuggestions).toContainEqual(expect.objectContaining({ action: "pause", blockId: "gentle-exfoliant" }));
     expect(b.routineSuggestions).toContainEqual(expect.objectContaining({ action: "add", blockId: "ceramide-moisturizer" }));
     const r = templateBrief(imran, s(imran));
     expect(r.referralNeeded).toBe(true);
-    expect(r.concerns[0]).toMatch(/Red flag/);
+    expect(r.concerns[0]).toMatch(/বিপদের লক্ষণ/);
   });
   it("calls Opus with structured output and server-side fallbacks, and drops invented blocks", async () => {
     const { client, create } = fake(() => ({ stop_reason: "end_turn", model: "claude-opus-5-5", content: [{ type: "text", text: JSON.stringify(good) }] }));

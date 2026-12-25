@@ -177,7 +177,7 @@ export const clinic = {
         dayOf(bdDay(s.ts)).scan = { acneCount: s.acneCount, rednessIdx: s.rednessIdx, ita: s.ita };
       }
       const patient: Patient = {
-        id, displayName: ownerId ? req.profile.displayName : `${req.profile.displayName} (live)`, cityId: req.profile.cityId, skinTendency: req.profile.skinTendency,
+        id, displayName: ownerId ? req.profile.displayName : `${req.profile.displayName} (সরাসরি)`, cityId: req.profile.cityId, skinTendency: req.profile.skinTendency,
         mainConcern: req.profile.mainConcern || "Shared from the SkinMap app", synthetic: false, live: true, ...(ownerId ? {} : { demo: true }),
         sharedAt: new Date().toISOString(), routine, days: computeDays(id, routine, [...byDate.values()]),
       };

@@ -29,10 +29,13 @@ export function faceBox(pts: Pt[]) {
   return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
 }
 
-/** Fraction of the frame covered by the face bounding box (frame-normalised, so aspect cancels). */
-export function faceFill(pts: Pt[]): number {
+/**
+ * Fraction of the frame covered by the face bounding box. The app shows a tall cut-out of the camera picture, so of a
+ * wide (laptop) picture only a 3:4 cut-out counts: otherwise a face that fills the screen would still be "too far".
+ */
+export function faceFill(pts: Pt[], vw = 3, vh = 4): number {
   const b = faceBox(pts);
-  return Math.max(0, b.w) * Math.max(0, b.h);
+  return Math.max(0, b.w) * Math.max(1, vw / (vh * 0.75)) * Math.max(0, b.h);
 }
 
 /** Pixel crop rect around the face, grown by `margin` and clamped to the frame. */
@@ -76,10 +79,26 @@ export function laplacianVariance(gray: Float32Array, w: number, h: number): num
   return sumSq / n - mean * mean;
 }
 
+/** outer corner, inner corner, upper lid, lower lid of each eye */
+const EYES = [[33, 133, 159, 145], [263, 362, 386, 374]] as const;
+/** 90th percentile of the gray values in the two eye boxes. `at` maps a landmark to a pixel of `gray`. Mirrored in vision_service/quality.py. */
+export function eyeWhite(gray: Float32Array | Uint8Array | number[], w: number, h: number, at: (i: number) => { x: number; y: number }): number {
+  const v: number[] = [];
+  for (const eye of EYES) {
+    const p = eye.map(at), xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(h - 1, Math.max(...ys)); y++)
+      for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(w - 1, Math.max(...xs)); x++) v.push(gray[y * w + x]);
+  }
+  v.sort((a, b) => a - b);
+  return v.length ? v[Math.floor(v.length * 0.9)] : 0;
+}
+
 export interface QualityInput {
   hasFace: boolean;
   blur: number;
   brightness: number;
+  /** brightness of the whites of the eyes, see eyeWhite() */
+  eyeWhite?: number;
   yaw: number;
   pitch: number;
   fill: number;
@@ -90,7 +109,9 @@ export function assessQuality(q: QualityInput): { ok: boolean; reasons: QualityR
   const reasons: QualityReason[] = [];
   if (q.fill < SCAN_QUALITY.MIN_FACE_FILL) reasons.push("too_far");
   if (q.blur < SCAN_QUALITY.MIN_BLUR_SCORE) reasons.push("blurry");
-  if (q.brightness < SCAN_QUALITY.MIN_BRIGHTNESS) reasons.push("too_dark");
+  // a dark face is not a dark room: judge the light by the eyes, so the darkest skin is not turned away
+  const lit = (q.eyeWhite ?? 0) >= SCAN_QUALITY.MIN_EYE_WHITE && q.brightness >= SCAN_QUALITY.MIN_BRIGHTNESS_ANY;
+  if (q.brightness < SCAN_QUALITY.MIN_BRIGHTNESS && !lit) reasons.push("too_dark");
   if (q.brightness > SCAN_QUALITY.MAX_BRIGHTNESS) reasons.push("too_bright");
   if (Math.abs(q.yaw) > SCAN_QUALITY.MAX_YAW_DEG || Math.abs(q.pitch) > SCAN_QUALITY.MAX_PITCH_DEG) reasons.push("off_angle");
   return { ok: reasons.length === 0, reasons };

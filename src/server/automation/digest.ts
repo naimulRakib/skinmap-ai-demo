@@ -19,7 +19,7 @@ export async function triage(v: Viewer): Promise<PatientSummary[]> {
 /** The doctor's morning message. It may leave this machine (Telegram), so it has patient ids and links, never names. */
 export async function morningDigest(v: Viewer) {
   const waiting = (await triage(v)).filter((p) => p.needsReview);
-  const { stats } = await labeling.list("automation");
+  const { stats } = await labeling.list("automation", !v.real);
   const toLabel = stats.byStatus.needs_first + stats.byStatus.needs_second + stats.byStatus.disputed;
   const bn = (n: number) => n.toLocaleString("bn-BD");
   const patients = waiting.slice(0, 5).map((p) => ({ id: p.id, status: p.status, trend: p.trend, redFlags7d: p.redFlags7d, url: portalUrl(p.id) }));

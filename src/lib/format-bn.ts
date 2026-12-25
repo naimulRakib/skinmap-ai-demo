@@ -94,3 +94,6 @@ export function getBnGreeting(): string {
   if (hour < 20) return "শুভ বিকাল";
   return "শুভ সন্ধ্যা";
 }
+
+/** Bengali digits inside any text: "14.5 (7d)" → "১৪.৫ (৭d)". Use where the number is already formatted. */
+export const bnDigits = (x: string | number): string => String(x).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);

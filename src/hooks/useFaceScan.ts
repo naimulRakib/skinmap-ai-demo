@@ -7,6 +7,7 @@ import { getImageLandmarker, getLandmarker } from "@/adapters/vision/landmarker"
 import { drawRegions } from "@/components/scan/overlay";
 import {
   assessQuality, BLUR_W, cropRect, estimatePose, faceFill, laplacianVariance, meanOf, toGray, type QualityReason,
+  eyeWhite,
 } from "@/core/scan/quality";
 import type { Pt } from "@/core/scan/regions";
 import { SCAN_QUALITY } from "@/lib/constants";
@@ -201,8 +202,9 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
             hasFace: true,
             blur: laplacianVariance(gray, qCanvas.width, qCanvas.height),
             brightness: meanOf(gray),
+            eyeWhite: eyeWhite(gray, qCanvas.width, qCanvas.height, (i) => ({ x: ((pts[i].x * v.videoWidth - r.x) * qCanvas.width) / r.w, y: ((pts[i].y * v.videoHeight - r.y) * qCanvas.height) / r.h })),
             yaw, pitch,
-            fill: faceFill(pts),
+            fill: faceFill(pts, v.videoWidth, v.videoHeight),
           });
         }
         qualityRef.current = q;

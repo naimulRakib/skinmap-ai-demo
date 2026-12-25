@@ -54,7 +54,7 @@ def analyze(img: np.ndarray, landmarks: list[list[float]], models: Models | None
     blur = quality.laplacian_variance(gray[y0:y1, x0:x1])
     brightness = float(gray[union].mean())
     yaw, pitch = quality.estimate_pose(pts)
-    ok, reasons = quality.assess(blur, brightness, yaw, pitch)
+    ok, reasons = quality.assess(blur, brightness, yaw, pitch, quality.eye_white(gray, pts))
 
     ita, fitz, monk = features.skin_tone(lab, masks)
     regions = [features.region_metrics(n, lab, m, ok) for n, m in masks.items()]

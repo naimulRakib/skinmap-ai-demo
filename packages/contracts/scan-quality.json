@@ -1,7 +1,9 @@
 {
-  "_comment": "Shared by src/lib/constants.ts (browser live gate) and services/vision. blur = variance of the 3x3 Laplacian of the grayscale face crop resized to 256 px wide.",
+  "_comment": "Shared by src/lib/constants.ts (browser live gate) and services/vision. blur = variance of the 3x3 Laplacian of the grayscale face crop resized to 256 px wide. A face darker than minBrightness still has enough light when the whites of the eyes (90th percentile of the eye boxes, the same for every skin tone) reach minEyeWhite and the face is above minBrightnessAny.",
   "minBlurScore": 100,
   "minBrightness": 80,
+  "minBrightnessAny": 30,
+  "minEyeWhite": 110,
   "maxBrightness": 230,
   "minFaceFill": 0.25,
   "maxYawDeg": 20,

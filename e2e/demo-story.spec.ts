@@ -9,7 +9,7 @@ test.describe('SkinMap AI Demo Story', () => {
   test('Complete user loop - onboarding to decision', async ({ page }) => {
     // 1. Onboarding loads persona A and goes straight to home
     await page.goto('/');
-    await page.waitForURL(/\/bn\//);
+    await page.waitForURL(/\/bn$/);
     await page.goto('/bn/onboarding');
     await page.locator('#onboarding-get-started').click();
     await expect(page).toHaveURL(/\/home/);

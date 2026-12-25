@@ -50,15 +50,14 @@ export const saved = async (page: Page) => {
 export async function approvedStaff(browser: Browser, role: "doctor" | "expert", id: string, name: string): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const p = await ctx.newPage();
-  const en = role === "doctor";
-  await p.goto(en ? "/bn/doctor" : "/bn/label");
-  await p.getByRole("button", { name: en ? "New here? Apply for access" : "নতুন? আবেদন করুন" }).click();
+  await p.goto(role === "doctor" ? "/bn/doctor" : "/bn/label");
+  await p.getByRole("button", { name: "নতুন? আবেদন করুন" }).click();
   await p.locator("[name=name]").fill(name);
   await p.locator("[name=login]").fill(id);
   await p.locator("[name=license]").fill("A-12345");
   await p.locator("[name=password]").fill(PASSWORD);
   await p.locator("[name=agreed]").check();
-  await p.getByRole("button", { name: en ? "Apply for access" : "আবেদন করুন", exact: true }).click();
+  await p.getByRole("button", { name: "আবেদন করুন", exact: true }).click();
   await expect(p.getByRole("status")).toBeVisible();
 
   const adminCtx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
@@ -77,7 +76,7 @@ export async function approvedStaff(browser: Browser, role: "doctor" | "expert",
 
   await p.locator("[name=login]").fill(id);
   await p.locator("[name=password]").fill(PASSWORD);
-  await p.getByRole("button", { name: en ? "Sign in" : "প্রবেশ করুন", exact: true }).click();
-  await expect(p.getByText(en ? `Signed in as: ${name}` : `প্রবেশ করেছেন: ${name}`)).toBeVisible();
+  await p.getByRole("button", { name: "প্রবেশ করুন", exact: true }).click();
+  await expect(p.getByText(`প্রবেশ করেছেন: ${name}`)).toBeVisible();
   return p;
 }

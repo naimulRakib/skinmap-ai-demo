@@ -87,7 +87,7 @@ test("photo: cloud and training consent are separate, two experts label it, the 
     await p.getByRole("button", { name: "৪", exact: true }).click();
     await shot(p, "label");
     await p.getByRole("button", { name: "জমা দিন ও পরেরটি" }).click();
-    await expect(p.getByText("আঁকা নমুনা, ট্রেনিংয়ে যাবে না")).toBeVisible();
+    await expect(p.getByText("আঁকা নমুনা, আসল মডেলে যাবে না")).toBeVisible();
     await expect(p.getByTestId("training-goals")).toContainText("আরও মানুষ দরকার");
     if (name === "ডা. খ") {
       await p.getByRole("button", { name: "ট্রেনিং ডেটা এক্সপোর্ট" }).click();

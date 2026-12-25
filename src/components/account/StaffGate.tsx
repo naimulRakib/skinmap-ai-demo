@@ -4,14 +4,16 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { MeResponse, Role } from "@/contracts";
 import { AuthForm } from "./AuthForm";
 
-const T = {
-  en: { load: "Loading…", error: "Could not reach the server.", retry: "Try again", other: "You are signed in with an account that has no access here.", out: "Sign out", demo: "Enter as demo doctor", demoNote: "Synthetic patients and demo personas only.", title: "SkinMap Clinic", as: "Signed in as" },
-  bn: { load: "লোড হচ্ছে…", error: "সার্ভারে পৌঁছানো যায়নি।", retry: "আবার চেষ্টা করুন", other: "এই অ্যাকাউন্ট দিয়ে এই অংশে ঢোকা যায় না।", out: "বের হোন", demo: "ডেমো বিশেষজ্ঞ হিসেবে ঢুকুন", demoNote: "শুধু আঁকা নমুনা দেখা যাবে, আসল ছবি নয়।", title: "বিশেষজ্ঞ প্রবেশ", as: "প্রবেশ করেছেন" },
+const T = { load: "লোড হচ্ছে…", error: "সার্ভারে পৌঁছানো যায়নি।", retry: "আবার চেষ্টা করুন", other: "এই অ্যাকাউন্ট দিয়ে এই অংশে ঢোকা যায় না।", out: "বের হোন", as: "প্রবেশ করেছেন",
+};
+const DOOR = {
+  doctor: { title: "স্কিনম্যাপ ক্লিনিক", demo: "ডেমো ডাক্তার হিসেবে ঢুকুন", demoNote: "শুধু বানানো রোগী ও ডেমোর তথ্য দেখা যাবে।" },
+  expert: { title: "বিশেষজ্ঞ প্রবেশ", demo: "ডেমো বিশেষজ্ঞ হিসেবে ঢুকুন", demoNote: "শুধু আঁকা নমুনা দেখা যাবে, আসল ছবি নয়।" },
 };
 
 /** Shows its children only to the given roles. The server checks every request again; this is only the door. */
-export function StaffGate({ lang, roles, role, children }: { lang: "en" | "bn"; roles: Role[]; role?: "doctor" | "expert"; children: ReactNode }) {
-  const t = T[lang];
+export function StaffGate({ roles, role, children }: { roles: Role[]; role?: "doctor" | "expert"; children: ReactNode }) {
+  const t = T, door = role && DOOR[role];
   const [me, setMe] = useState<MeResponse | "error" | null>(null);
   const load = useCallback(async () => {
     try {
@@ -35,13 +37,13 @@ export function StaffGate({ lang, roles, role, children }: { lang: "en" | "bn"; 
   );
   return (
     <div className="mx-auto mt-10 max-w-sm space-y-4 rounded-3xl border border-surface-200 bg-white p-6">
-      <h1 className="text-xl font-bold">{role ? t.title : "অ্যাডমিন"}</h1>
+      <h1 className="text-xl font-bold">{door ? door.title : "অ্যাডমিন"}</h1>
       {me.user ? (
         <><p className="text-sm">{t.other}</p><button onClick={() => void post("logout", {})} className="w-full rounded-2xl bg-teal-600 font-semibold text-white">{t.out}</button></>
       ) : (
         <>
-          <AuthForm lang={lang} role={role ?? "user"} loginOnly={!role} onDone={load} />
-          {me.demo && role && <div className="border-t border-surface-200 pt-3 text-center"><button onClick={() => void post("demo", { role })} className="w-full rounded-2xl border border-teal-600 font-medium text-teal-700">{t.demo}</button><p className="mt-1 text-xs text-slate-600">{t.demoNote}</p></div>}
+          <AuthForm lang="bn" role={role ?? "user"} loginOnly={!role} onDone={load} />
+          {me.demo && door && <div className="border-t border-surface-200 pt-3 text-center"><button onClick={() => void post("demo", { role })} className="w-full rounded-2xl border border-teal-600 font-medium text-teal-700">{door.demo}</button><p className="mt-1 text-xs text-slate-600">{door.demoNote}</p></div>}
         </>
       )}
     </div>

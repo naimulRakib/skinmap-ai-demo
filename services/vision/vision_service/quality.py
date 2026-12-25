@@ -29,11 +29,24 @@ def laplacian_variance(gray_face: np.ndarray) -> float:
     return float(cv2.Laplacian(g, cv2.CV_64F, ksize=3).var())
 
 
-def assess(blur: float, brightness: float, yaw: float, pitch: float) -> tuple[bool, list[str]]:
+def eye_white(gray: np.ndarray, pts: np.ndarray) -> float:
+    """90th percentile of the two eye boxes: how much light there is, whatever the skin tone."""
+    v = []
+    for eye in ([33, 133, 159, 145], [263, 362, 386, 374]):
+        x0, y0 = np.floor(pts[eye].min(0)).astype(int).clip(0)
+        x1, y1 = np.floor(pts[eye].max(0)).astype(int) + 1
+        v.append(gray[y0:y1, x0:x1].ravel())
+    v = np.concatenate(v)
+    return float(np.percentile(v, 90)) if v.size else 0.0
+
+
+def assess(blur: float, brightness: float, yaw: float, pitch: float, eyes: float = 0.0) -> tuple[bool, list[str]]:
     reasons: list[str] = []
     if blur < QUALITY["minBlurScore"]:
         reasons.append("blurry")
-    if brightness < QUALITY["minBrightness"]:
+    # a dark face is not a dark room: judge the light by the eyes, so the darkest skin is not turned away
+    lit = eyes >= QUALITY["minEyeWhite"] and brightness >= QUALITY["minBrightnessAny"]
+    if brightness < QUALITY["minBrightness"] and not lit:
         reasons.append("too_dark")
     if brightness > QUALITY["maxBrightness"]:
         reasons.append("too_bright")

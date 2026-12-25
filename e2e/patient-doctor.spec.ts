@@ -37,12 +37,12 @@ test("share, doctor's plan, accept, stop sharing", async ({ page, context, reque
 
   const doctor = await context.newPage();
   await doctor.goto(`/bn/doctor/patients/${id}`);
-  await doctor.getByRole("button", { name: "Enter as demo doctor" }).click();
-  await expect(doctor.getByText("live from app")).toBeVisible();
-  await doctor.getByRole("textbox", { name: "Assessment" }).fill("Stable");
-  await doctor.getByRole("textbox", { name: "Plan", exact: true }).fill("Add ceramide at night");
-  await doctor.getByRole("button", { name: "Add change" }).click();
-  await doctor.getByRole("button", { name: /send|save/i }).last().click();
+  await doctor.getByRole("button", { name: "ডেমো ডাক্তার হিসেবে ঢুকুন" }).click();
+  await expect(doctor.getByText("সরাসরি অ্যাপ থেকে")).toBeVisible();
+  await doctor.getByRole("textbox", { name: "মূল্যায়ন" }).fill("Stable");
+  await doctor.getByRole("textbox", { name: "পরিকল্পনা", exact: true }).fill("Add ceramide at night");
+  await doctor.getByRole("button", { name: "পরিবর্তন যোগ করুন" }).click();
+  await doctor.getByRole("button", { name: "রোগীকে পাঠান" }).last().click();
 
   await expect(page.getByText("ডাক্তার আপনার তথ্য দেখেছেন")).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: "পরিবর্তন গ্রহণ করুন" }).click();

@@ -11,7 +11,7 @@ const STATUS = { active: "চালু", pending: "যাচাই বাকি"
 const bn = (n: number) => n.toLocaleString("bn-BD");
 
 export default function AdminPage() {
-  return <StaffGate lang="bn" roles={["admin"]}><Admin /></StaffGate>;
+  return <StaffGate roles={["admin"]}><Admin /></StaffGate>;
 }
 
 function Admin() {

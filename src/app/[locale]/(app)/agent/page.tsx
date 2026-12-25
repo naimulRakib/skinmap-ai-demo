@@ -44,6 +44,7 @@ export default function AgentPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [linking, setLinking] = useState(false);
   const { premium, tasks, weather, snap, prefs, day, nowMin, loaded } = agent;
 
   const ask = useCallback((message: string | null) => askCoach({
@@ -81,13 +82,27 @@ export default function AgentPage() {
   };
 
   const toggleNotifications = async () => {
-    if (notifications) { void unsubscribePush(); return setNotifications(false); }
+    if (notifications) { void unsubscribePush(); setNotice(null); return setNotifications(false); }
     const s = await enableNotifications();
     setNotifications(s === "granted");
     const own = s === "granted" && me?.user?.role === "user" && me.vapidKey;
-    const background = own ? await subscribePush(own) : false;
-    setNotice(s === "granted" ? (background ? "চালু হয়েছে। অ্যাপ বন্ধ থাকলেও রিমাইন্ডার আসবে।" : own ? "এখানে শুধু অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে। আইফোনে আগে অ্যাপটি হোম স্ক্রিনে যোগ করুন।" : "অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে। বন্ধ থাকলেও পেতে অ্যাকাউন্টে প্রবেশ করুন।") : s === "denied" ? "ব্রাউজারের সেটিংসে নোটিফিকেশন বন্ধ করা আছে। সেখান থেকে চালু করুন।" : "এই ব্রাউজারে নোটিফিকেশন চলে না। অ্যাপের ভেতরের রিমাইন্ডার চলবে।");
     if (s === "granted") void notify("রিমাইন্ডার চালু হয়েছে", "সময় হলে এভাবেই মনে করিয়ে দেব।", "skinmap-test");
+    let background = false;
+    if (own) {
+      setLinking(true);
+      setNotice("অ্যাপ বন্ধ থাকলেও যাতে রিমাইন্ডার আসে, সেই সংযোগ তৈরি হচ্ছে…");
+      const slow = setTimeout(() => setNotice("সংযোগে সময় লাগছে, চেষ্টা চলছে। ততক্ষণ অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে।"), 15_000);
+      background = await subscribePush(own);
+      clearTimeout(slow);
+      setLinking(false);
+      if (!useAgentStore.getState().notifications) return; // switched off while waiting
+    }
+    setNotice(s === "granted" ? (background ? "চালু হয়েছে। অ্যাপ বন্ধ থাকলেও রিমাইন্ডার আসবে।" : own ? "এখানে শুধু অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে। আইফোনে আগে অ্যাপটি হোম স্ক্রিনে যোগ করুন।" : "অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে। বন্ধ থাকলেও পেতে অ্যাকাউন্টে প্রবেশ করুন।") : s === "denied" ? "ব্রাউজারের সেটিংসে নোটিফিকেশন বন্ধ করা আছে। সেখান থেকে চালু করুন।" : "এই ব্রাউজারে নোটিফিকেশন চলে না। অ্যাপের ভেতরের রিমাইন্ডার চলবে।");
+  };
+
+  const testPush = async () => {
+    const r = await fetch("/api/push/test", { method: "POST" }).catch(() => null);
+    setNotice(r?.ok ? "৮ সেকেন্ড পর আসবে। এর মধ্যে অ্যাপের ট্যাবটি বন্ধ করে দেখুন।" : r?.status === 409 ? "এই ব্রাউজারে অ্যাপ বন্ধ অবস্থার রিমাইন্ডার চালু হয়নি। নোটিফিকেশন বন্ধ করে আবার চালু করুন।" : r?.status === 429 ? "অনেকবার পাঠানো হয়েছে। দশ মিনিট পর আবার চেষ্টা করুন।" : "পাঠানো যায়নি। আবার চেষ্টা করুন।");
   };
 
   const onDone = (t: AgentTask, done: boolean) => {
@@ -160,8 +175,9 @@ export default function AgentPage() {
         <TimeRow label="ঘুমাতে যাই" value={prefs.sleep} onChange={(sleep) => setPrefs({ sleep })} />
         <Toggle label="দিনে বাইরে রোদে থাকি" on={prefs.outdoor} onChange={(outdoor) => setPrefs({ outdoor })} />
         <Toggle label="ফোন বা কম্পিউটারে নোটিফিকেশন" on={notifications && notifyState() !== "denied"} onChange={() => void toggleNotifications()} />
-        {notice && <p className="text-xs text-coral-dark">{notice}</p>}
-        <p className="mt-1 flex gap-1 text-[11px] leading-relaxed text-slate-500"><Bell size={12} className="mt-0.5 shrink-0" aria-hidden /> অ্যাপ বা ব্রাউজার ট্যাব খোলা থাকলে রিমাইন্ডার আসবে।</p>
+        {notifications && me?.user?.role === "user" && <button id="push-test" disabled={linking} onClick={() => void testPush()} className="my-2 w-full rounded-xl bg-surface-100 text-sm font-medium text-navy-950 disabled:opacity-50">টেস্ট রিমাইন্ডার পাঠান</button>}
+        {notice && <p role="status" className="text-xs text-slate-700">{notice}</p>}
+        <p className="mt-1 flex gap-1 text-[11px] leading-relaxed text-slate-500"><Bell size={12} className="mt-0.5 shrink-0" aria-hidden /> {me?.user?.role === "user" ? "নোটিফিকেশন চালু থাকলে অ্যাপ বন্ধ থাকলেও রিমাইন্ডার আসবে।" : "অ্যাপ বা ব্রাউজার ট্যাব খোলা থাকলে রিমাইন্ডার আসবে। বন্ধ থাকলেও পেতে অ্যাকাউন্টে প্রবেশ করুন।"}</p>
       </section>
 
       {premium && agent.custom.length > 0 && (

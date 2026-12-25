@@ -135,9 +135,9 @@ export function createMcpServer(viewer: Viewer) {
   });
 
   server.registerTool("get_labeling_progress", {
-    description: "Progress of the expert-labelled Bangladeshi skin dataset: photos per status, contributors, and ready photos per Fitzpatrick skin type 1-6. Counts only, no photos.",
+    description: "Progress of the expert-labelled Bangladeshi skin dataset: photos per status, contributors, and ready photos per Fitzpatrick skin type 1-6. synthetic=true means drawn demo faces, not people. Counts only, no photos.",
     annotations: read,
-  }, async () => ok((await labeling.list("mcp")).stats));
+  }, async () => ok((await labeling.list("mcp", !viewer.real)).stats));
 
   server.registerPrompt("clinic_round", { description: "Prepare the doctor's morning round from today's triage list" }, () => ({
     messages: [{ role: "user", content: { type: "text", text: "Prepare my morning round. List the patients who need review, open the record of the three most urgent, and for each give: what changed, the evidence (dates and values), and one question to ask. Say which values are missing. Do not diagnose." } }],

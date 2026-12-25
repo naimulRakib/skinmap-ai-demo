@@ -89,12 +89,12 @@ it("two blind labels -> consensus export; demo faces stay out; withdrawal delete
   expect((await labeling.export()).images).toEqual([]);
 });
 
-it("splits by person, roughly 80/10/10", () => {
+it("splits by person, roughly 70/10/20", () => {
   const n = { train: 0, val: 0, test: 0 };
   for (let i = 0; i < 2000; i++) n[splitOf(`person-${i}`)]++;
-  expect(n.train / 2000).toBeGreaterThan(0.75);
+  expect(n.train / 2000).toBeGreaterThan(0.65);
   expect(n.val).toBeGreaterThan(130);
-  expect(n.test).toBeGreaterThan(130);
+  expect(n.test).toBeGreaterThan(330);
 });
 
 it("the demo expert sees and labels drawn samples only", async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { estimatePose, faceFill, cropRect, laplacianVariance, assessQuality, toGray, meanOf } from "./quality";
+import { estimatePose, faceFill, cropRect, laplacianVariance, assessQuality, toGray, meanOf, eyeWhite } from "./quality";
 import { FACE_REGIONS, REGION_NAMES, regionPoints, type Pt } from "./regions";
 
 const fixture = JSON.parse(
@@ -60,9 +60,25 @@ describe("blur metric", () => {
   });
 });
 
+it("a face that fills the visible part of a wide laptop picture is close enough", () => {
+  const oval: Pt[] = [{ x: 0.35, y: 0.12 }, { x: 0.65, y: 0.88 }] as Pt[]; // 384 x 547 px of 1280 x 720
+  expect(faceFill(oval)).toBeCloseTo(0.228);
+  expect(faceFill(oval, 1280, 720)).toBeCloseTo(0.54, 1);
+  expect(faceFill(oval, 720, 1280)).toBeCloseTo(0.228); // phones are unchanged
+});
+
 describe("assessQuality", () => {
   const good = { hasFace: true, blur: 400, brightness: 140, yaw: 2, pitch: 1, fill: 0.4 };
   it("passes a good frame", () => expect(assessQuality(good)).toEqual({ ok: true, reasons: [] }));
+  it("judges light by the eyes, so dark skin in good light passes and a dark room does not", () => {
+    expect(assessQuality({ ...good, brightness: 50, eyeWhite: 190 }).ok).toBe(true);
+    expect(assessQuality({ ...good, brightness: 50, eyeWhite: 70 }).reasons).toContain("too_dark");
+    expect(assessQuality({ ...good, brightness: 15, eyeWhite: 190 }).reasons).toContain("too_dark");
+    const gray = new Uint8Array(100 * 100).fill(40);
+    const at = (i: number) => ({ x: { 33: 10, 133: 30, 263: 90, 362: 70 }[i] ?? 20, y: { 159: 40, 145: 48, 386: 40, 374: 48 }[i] ?? 44 });
+    for (let y = 40; y <= 48; y++) for (const x of [12, 13, 14, 26, 27, 72, 73, 86, 87]) gray[y * 100 + x] = 200;
+    expect(eyeWhite(gray, 100, 100, at)).toBe(200);
+  });
   it("reports each problem", () => {
     expect(assessQuality({ ...good, hasFace: false }).reasons).toEqual(["no_face"]);
     expect(assessQuality({ ...good, blur: 20 }).reasons).toContain("blurry");

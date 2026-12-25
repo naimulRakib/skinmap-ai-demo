@@ -62,6 +62,8 @@ export interface SampleView {
   myLabel: ExpertLabel | null;
 }
 export interface LabelingStats {
+  /** counts of drawn demo faces, not of people */
+  synthetic: boolean;
   total: number;
   byStatus: Record<SampleStatus, number>;
   /** ready images per Fitzpatrick type 1..6: shows which skin tones are missing */

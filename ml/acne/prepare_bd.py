@@ -38,8 +38,8 @@ def gaps(records: list[dict], targets: dict | None = None) -> list[str]:
     return out
 
 
-def convert(dataset: Path, out: Path) -> list[dict]:
-    export = json.loads((dataset / "export.json").read_text())
+def convert(dataset: Path, out: Path, name: str = "export.json") -> list[dict]:
+    export = json.loads((dataset / name).read_text())
     if out.exists():
         if any(p.name not in ("images", "annotations.json") for p in out.iterdir()):
             raise SystemExit(f"{out} holds other files; refusing to replace it")

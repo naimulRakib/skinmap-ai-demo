@@ -17,13 +17,18 @@ export async function enableNotifications(): Promise<NotifyState> {
 
 const bytes = (b64: string) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-/** Registers this browser with the server. False = reminders only come while the app is open. */
+// goes up when reminders are switched off, so a registration that finishes after that is undone
+let round = 0;
+
+/** Registers this browser with the server. The browser can take from a second to minutes. False = reminders only come while the app is open. */
 export async function subscribePush(vapidKey: string): Promise<boolean> {
   if (notifyState() !== "granted" || !("PushManager" in window)) return false;
+  const mine = round;
   try {
     await navigator.serviceWorker.register("/sw.js");
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(vapidKey) }));
+    if (mine !== round) { await sub.unsubscribe(); return false; }
     const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
     return r.ok;
   } catch {
@@ -33,6 +38,7 @@ export async function subscribePush(vapidKey: string): Promise<boolean> {
 
 /** Stops push on this browser; returns the endpoint so the server can forget it too. */
 export async function unsubscribePush(): Promise<string | null> {
+  round++;
   try {
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
     if (!sub) return null;

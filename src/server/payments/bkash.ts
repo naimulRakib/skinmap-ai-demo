@@ -15,6 +15,9 @@ const cfg = () => ({
 });
 export const bkashReady = () => { const c = cfg(); return !!(c.username && c.password && c.appKey && c.appSecret); };
 
+/** `npm run demo` pays at a stand-in on this computer (scripts/demo-bkash.mjs). */
+export const bkashSimulated = () => ["127.0.0.1", "localhost"].includes(new URL(cfg().base).hostname);
+
 export const PREMIUM_DAYS = 30;
 /** Price in taka with two decimals. */
 export function premiumPrice(): string {

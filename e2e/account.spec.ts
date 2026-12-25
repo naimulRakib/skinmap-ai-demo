@@ -57,10 +57,10 @@ test("premium: cancelling gives nothing, paying gives 30 days", async ({ page })
   await page.goto("/bn/premium");
   await shot(page, "premium-pay", true);
   await page.locator("#pay-bkash").click();
-  await page.getByRole("link", { name: "cancel" }).click();
+  await page.getByRole("link", { name: "বাতিল করুন" }).click();
   await expect(page.getByText("পেমেন্ট বাতিল হয়েছে।")).toBeVisible();
   await page.locator("#pay-bkash").click();
-  await page.getByRole("link", { name: "pay", exact: true }).click();
+  await page.getByRole("link", { name: "পেমেন্ট সফল ধরে নিন" }).click();
   await expect(page.getByText("পেমেন্ট হয়েছে। প্রিমিয়াম চালু।")).toBeVisible();
   await page.getByRole("link", { name: "এজেন্ট খুলুন" }).click();
   await expect(page.locator('[data-task^="step:am-"]').first()).toBeVisible();
@@ -80,8 +80,8 @@ test("a real user's shared record reaches an approved doctor, not the demo docto
 
   const demo = await (await browser.newContext()).newPage();
   await demo.goto("/bn/doctor");
-  await demo.getByRole("button", { name: "Enter as demo doctor" }).click();
-  await expect(demo.getByText(/Signed in as/)).toBeVisible();
+  await demo.getByRole("button", { name: "ডেমো ডাক্তার হিসেবে ঢুকুন" }).click();
+  await expect(demo.getByText(/প্রবেশ করেছেন/)).toBeVisible();
   expect(await demo.evaluate((i) => fetch(`/api/v1/patients/${i}`).then((r) => r.status), id)).toBe(404);
 
   const doctor = await approvedStaff(browser, "doctor", "doc@example.com", "Dr Karim");
@@ -90,8 +90,8 @@ test("a real user's shared record reaches an approved doctor, not the demo docto
   await shot(doctor, "doctor-patient", true);
   await doctor.goto("/bn/doctor/review");
   const item = doctor.locator('[data-item="rule:red-flag"]');
-  await item.getByRole("button", { name: "Approve" }).click();
-  await expect(item).toContainText("1 of 2 approvals");
+  await item.getByRole("button", { name: "অনুমোদন দিন" }).click();
+  await expect(item).toContainText("২টির মধ্যে ১টি অনুমোদন");
   await expect(item).toHaveAttribute("data-status", "draft"); // one doctor is not enough
   await shot(doctor, "doctor-review");
 });

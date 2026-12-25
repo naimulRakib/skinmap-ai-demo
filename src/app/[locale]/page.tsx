@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { Anek_Bangla } from "next/font/google";
+import { Landing } from "@/components/landing/Landing";
+
+const anek = Anek_Bangla({ variable: "--font-anek", subsets: ["bengali", "latin"], axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "স্কিনম্যাপ এআই",
-  description: "আপনার ত্বক বদলায়। আপনার যত্নও শিখুক।",
+  title: { absolute: "স্কিনম্যাপ: বাংলাদেশের ত্বকের জন্য এআই" },
+  description: "মুখের ছবি, ত্বকের সেন্সর আর আবহাওয়া মিলিয়ে বাংলায় দিনের যত্ন সাজায়, দরকারে ডাক্তারের কাছে পাঠায়।",
 };
 
-// Root page redirects to the Bengali locale
-export default function RootPage() {
-  redirect("/bn/onboarding");
+/** The public front page. The app itself starts at /bn/onboarding. */
+export default function LandingPage() {
+  return <div className={anek.variable}><Landing /></div>;
 }

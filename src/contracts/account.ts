@@ -51,6 +51,8 @@ export interface MeResponse {
   /** revision of the saved copy on the server, 0 = nothing saved yet */
   rev: number;
   payments: boolean;
+  /** the payment page is the local stand-in: no real money */
+  paymentsSimulated: boolean;
   vapidKey: string | null;
 }
 

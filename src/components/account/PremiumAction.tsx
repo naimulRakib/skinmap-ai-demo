@@ -60,9 +60,9 @@ export function PremiumAction({ price }: { price: string }) {
         : (
           <>
             {premium && <p className="text-center text-sm text-slate-700">চলবে {formatBnDate(new Date(user.premiumUntil))} পর্যন্ত</p>}
-            {me?.payments ? <button id="pay-bkash" onClick={() => void pay()} disabled={busy} className={main}>{busy ? "bKash খুলছে…" : `bKash দিয়ে ৩০ দিন ${premium ? "বাড়ান" : "নিন"}, ${price} টাকা`}</button>
+            {me?.payments ? <button id="pay-bkash" onClick={() => void pay()} disabled={busy} className={main}>{busy ? "bKash খুলছে…" : `${me.paymentsSimulated ? "ডেমো পেমেন্ট: " : ""}bKash দিয়ে ৩০ দিন ${premium ? "বাড়ান" : "নিন"}, ${price} টাকা`}</button>
               : <p className="rounded-xl bg-surface-100 p-3 text-center text-sm text-slate-700">পেমেন্ট এখনো চালু হয়নি।</p>}
-            <p className="text-center text-xs text-slate-600">একবারের পেমেন্ট, নিজে থেকে আবার কাটে না।</p>
+            <p className="text-center text-xs text-slate-600">{me?.paymentsSimulated ? "এটি সাজানো পেমেন্ট। আসল bKash খুলবে না, টাকা কাটবে না।" : "একবারের পেমেন্ট, নিজে থেকে আবার কাটে না।"}</p>
           </>
         )}
     </div>

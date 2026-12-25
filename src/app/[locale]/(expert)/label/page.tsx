@@ -8,6 +8,7 @@ import { DIVISION_BN } from "@/content/bn/divisions";
 import { LESION_CLASSES, type LabelInput, type LabelingStats, type Lesion, type LesionClass, type SampleStatus, type SampleView } from "@/contracts";
 import { matchLesions } from "@/core/labeling/agreement";
 import { readiness, type Gap } from "@/core/labeling/readiness";
+import demoTraining from "@/content/demo-training.json";
 import { cn } from "@/lib/utils";
 
 const bn = (n: number) => n.toLocaleString("bn-BD");
@@ -18,7 +19,7 @@ const TONE = ["#f4d9c0", "#e8c19a", "#cf9b6c", "#a8734a", "#7a4c2e", "#4a2e1e"];
 interface Data { expert: string; samples: SampleView[]; stats: LabelingStats }
 
 export default function LabelPage() {
-  return <StaffGate lang="bn" roles={["expert", "admin"]} role="expert"><Labelling /></StaffGate>;
+  return <StaffGate roles={["expert", "admin"]} role="expert"><Labelling /></StaffGate>;
 }
 
 function Labelling() {
@@ -60,7 +61,7 @@ function Labelling() {
             {data.samples.map((s) => (
               <li key={s.id}>
                 <button onClick={() => setCurrent(s.id)} aria-current={s.id === sample?.id} className={cn("w-full rounded-xl px-3 py-1 text-left text-xs", s.id === sample?.id ? "bg-navy-950 text-white" : "bg-white")}>
-                  <b>{s.synthetic ? `আঁকা নমুনা ${bn(Number(s.id.slice(5)))}` : s.id}</b>{s.myLabel && " ✓"}
+                  <b>{s.synthetic ? `আঁকা নমুনা ${bn(Number(s.id.split("-")[1]))}${s.id.startsWith("synth") ? "" : "ক"}` : s.id}</b>{s.myLabel && " ✓"}
                   <span className="block opacity-70">{STATUS[s.status]}</span>
                 </button>
               </li>
@@ -84,15 +85,35 @@ function Stats({ stats }: { stats: LabelingStats }) {
   return (
     <section className="rounded-2xl border border-surface-200 bg-white p-4 text-sm">
       <h2 className="font-semibold">ডেটাসেট</h2>
-      <p className="mt-1 text-slate-600">আসল ছবি {bn(stats.total)}টি, {bn(stats.contributors)} জনের<br />প্রস্তুত {bn(stats.byStatus.ready)}টি, মতভেদ {bn(stats.byStatus.disputed)}টি</p>
+      {stats.synthetic && <p className="mt-1 rounded-lg bg-amber-light px-2 py-1 text-xs text-amber-900">ডেমো: কম্পিউটারে আঁকা মুখ, কোনো মানুষের ছবি নয়।</p>}
+      <p className="mt-1 text-slate-600">{stats.synthetic ? "আঁকা মুখ" : "আসল ছবি"} {bn(stats.total)}টি{!stats.synthetic && `, ${bn(stats.contributors)} জনের`}<br />প্রস্তুত {bn(stats.byStatus.ready)}টি, মতভেদ {bn(stats.byStatus.disputed)}টি</p>
       <p className="mt-3 text-xs text-slate-500">ত্বকের রঙ অনুযায়ী প্রস্তুত (ফিটজপ্যাট্রিক ১-৬)</p>
       <div className="mt-1 grid grid-cols-6 gap-1 text-center text-xs">
         {stats.byFitzpatrick.map((n, i) => <div key={i}><span className="block h-4 rounded" style={{ background: TONE[i] }} />{bn(n)}</div>)}
       </div>
       <Goals stats={stats} />
       <button onClick={() => void runExport()} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-surface-100 text-sm font-medium"><Download size={16} aria-hidden /> ট্রেনিং ডেটা এক্সপোর্ট</button>
+      {stats.synthetic && <DemoResult />}
       {msg && <p role="status" className="mt-2 text-xs leading-relaxed text-slate-600">{msg}</p>}
     </section>
+  );
+}
+
+/** Measured by `python -m acne.train_bd --demo`: the whole process, run for real on the drawn faces. */
+function DemoResult() {
+  const r = demoTraining, f = (n: number) => n.toLocaleString("bn-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <div className="mt-4 border-t border-surface-200 pt-3 text-xs text-slate-600" data-testid="demo-training">
+      <h3 className="font-semibold text-navy-950">ট্রেনিংয়ের মহড়া</h3>
+      <table className="mt-1 w-full tabular-nums">
+        <thead><tr className="text-left"><th className="font-normal" /><th className="font-medium">আগের</th><th className="font-medium">নতুন</th></tr></thead>
+        <tbody>
+          <tr><td>ব্রণ ধরার স্কোর (AP)</td><td>{f(r.old_ap)}</td><td><b>{f(r.new_ap)}</b></td></tr>
+          <tr><td>গণনায় গড় ভুল</td><td>{f(r.old_count_mae)}</td><td><b>{f(r.new_count_mae)}</b></td></tr>
+        </tbody>
+      </table>
+      <p className="mt-1 leading-relaxed">{bn(r.people)}টি আঁকা মুখে শেখানো ও মাপা, {bn(r.test_people)}টি আলাদা রেখে। প্রক্রিয়াটি চলে তা দেখায়; আসল ত্বকে কেমন করবে তা নয়।</p>
+    </div>
   );
 }
 
@@ -173,7 +194,7 @@ function Editor({ sample, onSaved }: { sample: SampleView; onSaved: () => Promis
       </div>
       <div className="space-y-5 text-sm">
         <p className="text-slate-600">
-          {sample.synthetic ? <b className="rounded-full bg-amber-light px-3 py-1 text-amber-900">আঁকা নমুনা, ট্রেনিংয়ে যাবে না</b> : <>{DIVISION_BN[sample.division as keyof typeof DIVISION_BN]} · বয়স {sample.ageBand.replace(/\d/g, (d) => bn(Number(d)))}</>}
+          {sample.synthetic ? <b className="rounded-full bg-amber-light px-3 py-1 text-amber-900">আঁকা নমুনা, আসল মডেলে যাবে না</b> : <>{DIVISION_BN[sample.division as keyof typeof DIVISION_BN]} · বয়স {sample.ageBand.replace(/\d/g, (d) => bn(Number(d)))}</>}
           <span className="ml-2">{STATUS[sample.status]} · লেবেল {bn(sample.labelCount)}টি</span>
         </p>
 

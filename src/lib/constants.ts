@@ -53,6 +53,9 @@ export const SCAN_QUALITY = {
   MIN_BLUR_SCORE: scanQuality.minBlurScore,
   /** Minimum mean brightness (0-255) */
   MIN_BRIGHTNESS: scanQuality.minBrightness,
+  /** Dark skin in good light: see the comment in scan-quality.json */
+  MIN_BRIGHTNESS_ANY: scanQuality.minBrightnessAny,
+  MIN_EYE_WHITE: scanQuality.minEyeWhite,
   /** Maximum mean brightness (0-255) */
   MAX_BRIGHTNESS: scanQuality.maxBrightness,
   /** Minimum fraction of the frame the face bounding box should fill */

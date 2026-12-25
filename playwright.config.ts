@@ -24,7 +24,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: "on-first-retry" },
   projects: [{ name: "Mobile Chrome", use: { ...devices["Pixel 5"] } }],
   webServer: [
-    { command: `node e2e/fake-bkash.mjs ${BKASH}`, port: BKASH, reuseExistingServer: false },
+    { command: `node scripts/demo-bkash.mjs ${BKASH}`, port: BKASH, reuseExistingServer: false },
     ...(existsSync(uvicorn) ? [{ command: `.venv/bin/uvicorn vision_service.app:app --port ${VISION}`, cwd: "services/vision", url: `http://127.0.0.1:${VISION}/health`, reuseExistingServer: false, timeout: 60_000 }] : []),
     {
       command: `npx next start -p ${PORT}`, url: `http://localhost:${PORT}/api/account/me`, reuseExistingServer: false,

@@ -8,6 +8,8 @@ interface DemoState {
   activePersonaId: PersonaId;
   // UI state
   showTalkingPoints: boolean;
+  /** when the 90-second guide was started (ms); null = not running */
+  tourStartedAt: number | null;
   isDemoDirectorOpen: boolean;
   isForceOffline: boolean;
   // AI mode indicator
@@ -23,11 +25,13 @@ interface DemoState {
   setAiMode: (mode: "live" | "cached" | "template") => void;
   advanceDay: (days?: number) => void;
   resetDemo: () => void;
+  startTour: () => void;
 }
 
 const initialState = {
   activePersonaId: PERSONA_IDS.A as PersonaId,
   showTalkingPoints: false,
+  tourStartedAt: null,
   isDemoDirectorOpen: false,
   isForceOffline: false,
   aiMode: "live" as const,
@@ -53,6 +57,8 @@ export const useDemoStore = create<DemoState>()(
         set((state) => ({ timeTravelDays: state.timeTravelDays + days })),
 
       resetDemo: () => set({ ...initialState }),
+
+      startTour: () => set({ showTalkingPoints: true, tourStartedAt: Date.now() }),
     }),
     {
       name: "skinmap-demo-store",
@@ -61,6 +67,8 @@ export const useDemoStore = create<DemoState>()(
         activePersonaId: state.activePersonaId,
         isForceOffline: state.isForceOffline,
         timeTravelDays: state.timeTravelDays,
+        showTalkingPoints: state.showTalkingPoints,
+        tourStartedAt: state.tourStartedAt,
       }),
     }
   )

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { bnDigits } from "@/lib/format-bn";
 
 /**
  * Small inline-SVG charts for the doctor portal (no chart dependency).
@@ -12,7 +13,7 @@ export const INK = { primary: "#191919", secondary: "#666666", grid: "#e7e7e7", 
 
 const shortDate = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return d.toLocaleDateString("bn-BD", { day: "numeric", month: "short", timeZone: "UTC" });
 };
 
 /** Tooltip anchored at `pct` (0-100) across the chart, kept inside the frame. */
@@ -40,7 +41,7 @@ export function MetricChart({ title, unit, points, band, digits = 1, height = 12
     return (
       <figure className="rounded-2xl bg-white p-4 ring-1 ring-black/10">
         <figcaption className="text-sm font-semibold" style={{ color: INK.primary }}>{title}</figcaption>
-        <p className="mt-6 text-xs" style={{ color: INK.secondary }}>Not measured in this period</p>
+        <p className="mt-6 text-xs" style={{ color: INK.secondary }}>এই সময়ে মাপা হয়নি</p>
       </figure>
     );
   }
@@ -57,7 +58,7 @@ export function MetricChart({ title, unit, points, band, digits = 1, height = 12
   });
   if (cur) segs.push(cur);
   const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
-  const fmt = (v: number) => v.toFixed(digits);
+  const fmt = (v: number) => bnDigits(v.toFixed(digits));
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
@@ -71,9 +72,9 @@ export function MetricChart({ title, unit, points, band, digits = 1, height = 12
         <figcaption className="text-sm font-semibold" style={{ color: INK.primary }}>{title}</figcaption>
         {latest?.value !== null && latest && <span className="text-sm tabular-nums" style={{ color: INK.primary }}>{fmt(latest.value!)}{unit ? <span style={{ color: INK.secondary }}> {unit}</span> : null}</span>}
       </div>
-      {band && <p className="text-[11px]" style={{ color: INK.secondary }}>shaded: healthy range {band[0]}-{band[1]}{unit ? ` ${unit}` : ""}</p>}
+      {band && <p className="text-[11px]" style={{ color: INK.secondary }}>রঙিন অংশ: স্বাভাবিক সীমা {bnDigits(band[0])}–{bnDigits(band[1])}{unit ? ` ${unit}` : ""}</p>}
       <div className="relative mt-2">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full touch-none" role="img" aria-label={`${title}: ${vals.length} measurements, latest ${latest?.value !== null && latest ? fmt(latest.value!) : "none"}`} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full touch-none" role="img" aria-label={`${title}: ${bnDigits(vals.length)}টি মাপ, শেষটি ${latest?.value !== null && latest ? fmt(latest.value!) : "নেই"}`} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
           {band && <rect x={padL} width={W - padL - padR} y={y(band[1])} height={Math.max(0, y(band[0]) - y(band[1]))} fill={INK.band} />}
           {ticks.map((t) => (
             <g key={t}>
@@ -96,7 +97,7 @@ export function MetricChart({ title, unit, points, band, digits = 1, height = 12
         {hp && hover !== null && (
           <Tooltip pct={(x(hover) / W) * 100}>
             <div style={{ color: INK.secondary }}>{shortDate(hp.date)}</div>
-            <div className="font-semibold tabular-nums" style={{ color: INK.primary }}>{hp.value === null ? "no reading" : `${fmt(hp.value)}${unit ? ` ${unit}` : ""}`}</div>
+            <div className="font-semibold tabular-nums" style={{ color: INK.primary }}>{hp.value === null ? "মাপ নেই" : `${fmt(hp.value)}${unit ? ` ${unit}` : ""}`}</div>
           </Tooltip>
         )}
       </div>
@@ -119,7 +120,7 @@ export function DailyBars({ title, points, max = 100, unit = "%", onSelect, sele
           {[0, 50, 100].map((t) => (
             <g key={t}>
               <line x1={padL} x2={W} y1={y((t / 100) * max)} y2={y((t / 100) * max)} stroke={t === 0 ? INK.axis : INK.grid} strokeWidth={1} />
-              <text x={padL - 6} y={y((t / 100) * max) + 3} textAnchor="end" fontSize={9} fill={INK.secondary}>{Math.round((t / 100) * max)}</text>
+              <text x={padL - 6} y={y((t / 100) * max) + 3} textAnchor="end" fontSize={9} fill={INK.secondary}>{bnDigits(Math.round((t / 100) * max))}</text>
             </g>
           ))}
           {points.map((p, i) => {
@@ -145,7 +146,7 @@ export function DailyBars({ title, points, max = 100, unit = "%", onSelect, sele
         {hp && hover !== null && (
           <Tooltip pct={((padL + hover * (bw + gap) + bw / 2) / W) * 100}>
             <div style={{ color: INK.secondary }}>{shortDate(hp.date)}</div>
-            <div className="font-semibold tabular-nums" style={{ color: INK.primary }}>{hp.value === null ? "no check-in" : `${Math.round(hp.value)}${unit}`}</div>
+            <div className="font-semibold tabular-nums" style={{ color: INK.primary }}>{hp.value === null ? "চেক-ইন নেই" : `${bnDigits(Math.round(hp.value))}${unit}`}</div>
           </Tooltip>
         )}
       </div>
@@ -156,14 +157,14 @@ export function DailyBars({ title, points, max = 100, unit = "%", onSelect, sele
 /** 14-point sparkline of the symptom index: muted line, the latest point in the accent. */
 export function Sparkline({ values, width = 96, height = 28 }: { values: (number | null)[]; width?: number; height?: number }) {
   const v = values.map((x, i) => [i, x] as const).filter((p): p is readonly [number, number] => p[1] !== null);
-  if (v.length < 2) return <span className="text-[11px]" style={{ color: INK.secondary }}>no data</span>;
+  if (v.length < 2) return <span className="text-[11px]" style={{ color: INK.secondary }}>তথ্য নেই</span>;
   const lo = Math.min(...v.map((p) => p[1])), hi = Math.max(...v.map((p) => p[1]));
   const x = (i: number) => 2 + (i / (values.length - 1)) * (width - 4);
   const y = (val: number) => 3 + (1 - (val - lo) / (hi - lo || 1)) * (height - 6);
   const d = v.map((p, k) => `${k ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
   const last = v[v.length - 1];
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`symptom index, latest ${last[1]}`}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`লক্ষণ সূচক, শেষ মান ${bnDigits(last[1])}`}>
       <path d={d} fill="none" stroke={INK.muted} strokeWidth={1.5} strokeLinejoin="round" />
       <circle cx={x(last[0])} cy={y(last[1])} r={3} fill={INK.series} />
     </svg>
@@ -184,7 +185,7 @@ export function SegmentedBar({ parts }: { parts: { label: string; value: number;
           <li key={p.label} className="inline-flex items-center gap-1.5 text-xs" style={{ color: INK.secondary }}>
             <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />
             {p.icon}
-            <span style={{ color: INK.primary }}>{p.label}</span> <span className="tabular-nums">{p.value}</span>
+            <span style={{ color: INK.primary }}>{p.label}</span> <span className="tabular-nums">{bnDigits(p.value)}</span>
           </li>
         ))}
       </ul>

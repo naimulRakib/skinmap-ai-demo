@@ -1,0 +1,52 @@
+/* 3D probe page: a pale studio, the brown of the skin is the strongest colour in it. */
+.pb { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: radial-gradient(90% 80% at 62% 42%, #f7faf9 0, #dfe9e7 62%, #c8d7d4 100%); }
+.pb-bar { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 24px; padding: 14px 32px; }
+.pb-bar .lp-brand { display: inline-flex; align-items: center; margin-right: auto; color: var(--bark); }
+.pb-bar nav { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgb(255 255 255 / .75); }
+.pb-bar nav button, .pb-zones button { padding: 6px 18px; border-radius: 7px; font-size: 17px; font-weight: 550; color: var(--ink); }
+.pb-bar nav button[aria-pressed="true"], .pb-zones button[aria-pressed="true"] { background: var(--bark); color: #fff; }
+.pb-bar .lp-cta { font-size: 17px; padding: 8px 22px; min-height: 48px !important; }
+.pb-stage { position: absolute; inset: 0; }
+.pb-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.pb-stage canvas:active { cursor: grabbing; }
+.pb-wait { position: absolute; inset: 45% 24px auto; text-align: center; font-size: 20px; }
+.pb-text { position: absolute; z-index: 2; left: 48px; top: 50%; transform: translateY(-50%); width: min(27%, 460px); pointer-events: none; }
+.pb-text > * { pointer-events: auto; }
+.pb h1 { font-size: clamp(32px, 3.2vw, 56px); line-height: 1.2; color: var(--bark); }
+.pb-text p { margin-top: 16px; font-size: 20px; }
+.pb-text h2 { margin-top: 28px; font-size: 28px; color: var(--leaf); }
+[data-scene="inside"] .pb-text { top: 92px; transform: none; width: min(760px, 60%); }
+[data-scene="inside"] .pb-text p { margin-top: 8px; }
+.pb-zones { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.pb-zones button { background: #fff; }
+.pb-note { position: absolute; z-index: 2; inset: auto 32px 12px; font-size: 15px; color: #3c4756; }
+
+.pb-label, .pb-pick, .pb-layer { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s; will-change: transform; }
+.pb-label::before { content: ""; position: absolute; left: 0; bottom: 0; width: 1.5px; height: 52px; background: var(--bark); }
+.pb-label span { position: absolute; bottom: 52px; left: 0; transform: translateX(-50%); width: max-content; text-align: center; font-size: 15px; line-height: 1.35; color: var(--mute); }
+.pb-label b { display: block; font-size: 18px; font-weight: 650; color: var(--ink); }
+.pb-label.below::before { bottom: auto; top: 0; }
+.pb-label.below span { bottom: auto; top: 54px; }
+.pb-label.right::before { bottom: 0; width: 40px; height: 1.5px; }
+.pb-label.right span { bottom: auto; left: 48px; transform: translateY(-50%); text-align: left; }
+.pb-small { display: none; }
+.pb-pick button { position: absolute; bottom: 14px; left: 0; transform: translateX(-50%); width: max-content; padding: 4px 14px; border-radius: 7px; background: #fff; font-size: 16px; font-weight: 550; pointer-events: auto; }
+.pb-pick button[aria-pressed="true"] { background: var(--turmeric); }
+.pb-layer span { position: absolute; left: 14px; transform: translateY(-50%); width: max-content; font-size: 16px; font-weight: 550; }
+
+@media (max-width: 1000px), (max-aspect-ratio: 21/20) {
+  .pb-bar { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
+  .pb-bar nav { order: 3; width: 100%; }
+  .pb-bar nav button { flex: 1; padding: 6px 4px; font-size: 15px; }
+  .pb-text, [data-scene="inside"] .pb-text { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; padding: 16px 20px 64px; background: linear-gradient(transparent, #dfe9e7 14%); }
+  .pb h1 { font-size: 26px; }
+  .pb-text p { margin-top: 8px; font-size: 16px; }
+  .pb-text h2 { margin-top: 8px; font-size: 19px; }
+  .pb-note { inset: auto 20px 8px; font-size: 13px; line-height: 1.4; }
+  .pb-label, .pb-pick { display: none; }
+  .pb-bar .lp-cta { width: auto; }
+  .pb-zones { margin-top: 10px; gap: 6px; }
+  .pb-small { display: flex; }
+  .pb-zones button { padding: 4px 12px; font-size: 15px; }
+  .pb-layer span { left: auto; right: 8px; font-size: 13px; }
+}

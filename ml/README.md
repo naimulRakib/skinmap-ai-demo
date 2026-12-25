@@ -84,6 +84,9 @@ power calculation. "Better" means a higher AP on the Bangladeshi test people in 
 no skin tone that got clearly worse. Training always starts from the ACNE04 weights, so photos withdrawn since the last run drop out
 of the next model; the installed model keeps what it learned until then.
 
+For demonstrations, `python tools/synth_bd.py --out ../.demo-data/dataset` draws a labelled set of artificial faces; press export on
+`/bn/label` as the demo expert and run `python -m acne.train_bd --demo --epochs 4`. It never installs a model.
+
 **No Bangladeshi model exists yet**: no consented photos have been collected, and the pipeline was only run on generated images.
 The ACNE04 starting weights are for non-commercial use, so a paid product needs its own starting data or permission from the authors.
 

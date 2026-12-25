@@ -199,14 +199,13 @@ it("deleting an account removes the person everywhere", async () => {
   expect(one<{ user_id: null }>("SELECT user_id FROM payments WHERE invoice = 'SMx'")!.user_id).toBeNull();
 });
 
-it("content becomes reviewed after two real doctors approve this exact version", async () => {
+it("content becomes reviewed after two doctors approve this exact version", async () => {
   const d1 = await staffCookie("r1@x.com", "doctor"), d2 = await staffCookie("r2@x.com", "doctor");
   const demoDoctor = cookieOf(await demo(req({ role: "doctor" })));
   const items = (await (await getReview(req(undefined, d1, "GET"))).json()).items as { id: string; version: string; status: string }[];
   expect(items.every((i) => i.status === "draft")).toBe(true);
   const it0 = items.find((i) => i.id === "block:sunscreen")!;
   const vote = (c: string, over: object = {}) => review(req({ itemId: it0.id, version: it0.version, verdict: "approved", comment: "", ...over }, c));
-  expect((await vote(demoDoctor)).status).toBe(403);
   expect((await vote(adminCookie)).status).toBe(403);
   expect((await vote(d1, { version: "old" })).status).toBe(409);
   expect((await vote(d1, { verdict: "changes" })).status).toBe(400);
@@ -214,8 +213,13 @@ it("content becomes reviewed after two real doctors approve this exact version",
   await vote(d1);
   const reviewed = async () => (await (await content()).json()).reviewedBlocks;
   expect(await reviewed()).toEqual([]);
+  await vote(demoDoctor);
+  expect(await reviewed()).toEqual(["sunscreen"]); // in the demo a demo doctor's vote counts
+  vi.stubEnv("SKINMAP_DEMO", "");
+  expect(await reviewed()).toEqual([]); // for real users it does not
   await vote(d2);
   expect(await reviewed()).toEqual(["sunscreen"]);
+  vi.stubEnv("SKINMAP_DEMO", "true");
   await vote(d2, { verdict: "changes", comment: "SPF" });
   expect(await reviewed()).toEqual([]);
 });

@@ -35,8 +35,8 @@ const late = (t: number, from: number) => Math.max(0, (t - from) / (1 - from)); 
 
 const ARCHETYPES: Archetype[] = [
   {
-    id: "p-rahim", displayName: "Rahim U.", age: 24, sex: "M", cityId: "dhaka", skinTendency: "oily",
-    mainConcern: "Acne on both cheeks", days: 30, routineAgeDays: 30,
+    id: "p-rahim", displayName: "রহিম উ.", age: 24, sex: "M", cityId: "dhaka", skinTendency: "oily",
+    mainConcern: "দুই গালে ব্রণ", days: 30, routineAgeDays: 30,
     routine: { morning: ["gentle-cleanser", "niacinamide", "gel-moisturizer", "sunscreen"], evening: ["gentle-cleanser", "salicylic-acid-2-percent", "moisturizer"] },
     adherence: (t) => lerp(0.8, 0.95, t), checkinProb: 0.95,
     irritation: (t, r) => (t < 0.2 && r() < 0.3 ? 1 : 0),
@@ -44,8 +44,8 @@ const ARCHETYPES: Archetype[] = [
     scanEvery: 3, scan: (t) => ({ acne: lerp(31, 9, t), redness: lerp(19, 14, t), ita: 27 }),
   },
   {
-    id: "p-nusrat", displayName: "Nusrat J.", age: 31, sex: "F", cityId: "chittagong", skinTendency: "combination",
-    mainConcern: "Stinging and new redness since starting an exfoliant", days: 30, routineAgeDays: 24,
+    id: "p-nusrat", displayName: "নুসরাত জা.", age: 31, sex: "F", cityId: "chittagong", skinTendency: "combination",
+    mainConcern: "এক্সফোলিয়েন্ট শুরুর পর থেকে জ্বালা ও নতুন লালচে ভাব", days: 30, routineAgeDays: 24,
     routine: { morning: ["gentle-cleanser", "moisturizer", "sunscreen"], evening: ["gentle-cleanser", "gentle-exfoliant", "moisturizer"] },
     adherence: () => 0.92, checkinProb: 0.95,
     irritation: (t, r) => (t > 0.85 ? 2 : t > 0.6 ? (r() < 0.6 ? 1 : 0) : 0),
@@ -53,8 +53,8 @@ const ARCHETYPES: Archetype[] = [
     scanEvery: 4, scan: (t) => ({ acne: 5, redness: lerp(13, 22, late(t, 0.4)), ita: 36 }),
   },
   {
-    id: "p-tanvir", displayName: "Tanvir H.", age: 19, sex: "M", cityId: "dhaka", skinTendency: "oily",
-    mainConcern: "Recurring breakouts on the forehead", days: 30, routineAgeDays: 30,
+    id: "p-tanvir", displayName: "তানভীর হো.", age: 19, sex: "M", cityId: "dhaka", skinTendency: "oily",
+    mainConcern: "কপালে বারবার ব্রণ", days: 30, routineAgeDays: 30,
     routine: { morning: ["gentle-cleanser", "gel-moisturizer", "sunscreen"], evening: ["gentle-cleanser", "salicylic-acid-2-percent", "moisturizer"] },
     adherence: () => 0.4, checkinProb: 0.75,
     irritation: () => 0,
@@ -62,8 +62,8 @@ const ARCHETYPES: Archetype[] = [
     scanEvery: 4, scan: () => ({ acne: 26, redness: 17, ita: 22 }),
   },
   {
-    id: "p-farzana", displayName: "Farzana A.", age: 27, sex: "F", cityId: "rajshahi", skinTendency: "dry",
-    mainConcern: "Dry, tight skin and flaking", days: 30, routineAgeDays: 28,
+    id: "p-farzana", displayName: "ফারজানা আ.", age: 27, sex: "F", cityId: "rajshahi", skinTendency: "dry",
+    mainConcern: "শুষ্ক, টানটান ত্বক, চামড়া ওঠা", days: 30, routineAgeDays: 28,
     routine: { morning: ["gentle-cleanser", "moisturizer", "sunscreen"], evening: ["gentle-cleanser", "ceramide-moisturizer"] },
     adherence: () => 0.88, checkinProb: 0.9,
     irritation: (t, r) => (t < 0.3 && r() < 0.4 ? 1 : 0),
@@ -71,8 +71,8 @@ const ARCHETYPES: Archetype[] = [
     scanEvery: 5, scan: () => ({ acne: 2, redness: 14, ita: 40 }),
   },
   {
-    id: "p-sadia", displayName: "Sadia K.", age: 35, sex: "F", cityId: "sylhet", skinTendency: "normal",
-    mainConcern: "Uneven tone, wants a maintenance routine", days: 30, routineAgeDays: 30,
+    id: "p-sadia", displayName: "সাদিয়া খ.", age: 35, sex: "F", cityId: "sylhet", skinTendency: "normal",
+    mainConcern: "অসমান রঙ, ত্বক ভালো রাখার রুটিন চান", days: 30, routineAgeDays: 30,
     routine: { morning: ["gentle-cleanser", "niacinamide", "moisturizer", "sunscreen"], evening: ["gentle-cleanser", "moisturizer"] },
     adherence: () => 0.93, checkinProb: 0.95,
     irritation: () => 0,
@@ -80,8 +80,8 @@ const ARCHETYPES: Archetype[] = [
     scanEvery: 4, scan: () => ({ acne: 2, redness: 13, ita: 33 }),
   },
   {
-    id: "p-imran", displayName: "Imran C.", age: 29, sex: "M", cityId: "khulna", skinTendency: "combination",
-    mainConcern: "Mild acne; switched to a new face wash this week", days: 30, routineAgeDays: 30,
+    id: "p-imran", displayName: "ইমরান চৌ.", age: 29, sex: "M", cityId: "khulna", skinTendency: "combination",
+    mainConcern: "হালকা ব্রণ; এ সপ্তাহে নতুন ফেসওয়াশ ধরেছেন", days: 30, routineAgeDays: 30,
     routine: { morning: ["gentle-cleanser", "moisturizer", "sunscreen"], evening: ["gentle-cleanser", "salicylic-acid-2-percent", "moisturizer"] },
     adherence: () => 0.85, checkinProb: 0.9,
     irritation: () => 0,
@@ -93,8 +93,8 @@ const ARCHETYPES: Archetype[] = [
     ],
   },
   {
-    id: "p-mitu", displayName: "Mitu R.", age: 22, sex: "F", cityId: "dhaka", skinTendency: "oily",
-    mainConcern: "Shine and oily T-zone in the humid season", days: 30, routineAgeDays: 30,
+    id: "p-mitu", displayName: "মিতু র.", age: 22, sex: "F", cityId: "dhaka", skinTendency: "oily",
+    mainConcern: "ভ্যাপসা গরমে কপাল-নাক তেলতেলে", days: 30, routineAgeDays: 30,
     routine: { morning: ["gentle-cleanser", "niacinamide", "gel-moisturizer", "sunscreen"], evening: ["gentle-cleanser", "salicylic-acid-2-percent", "gel-moisturizer"] },
     adherence: () => 0.78, checkinProb: 0.85,
     irritation: () => 0,
@@ -102,8 +102,8 @@ const ARCHETYPES: Archetype[] = [
     scanEvery: 4, scan: (t) => ({ acne: lerp(13, 10, t), redness: 15, ita: 31 }),
   },
   {
-    id: "p-arif", displayName: "Arif S.", age: 40, sex: "M", cityId: "barishal", skinTendency: "unknown",
-    mainConcern: "New patient: dark spots on the cheeks", days: 4, routineAgeDays: 4,
+    id: "p-arif", displayName: "আরিফ স.", age: 40, sex: "M", cityId: "barishal", skinTendency: "unknown",
+    mainConcern: "নতুন রোগী: গালে কালো দাগ", days: 4, routineAgeDays: 4,
     routine: { morning: ["gentle-cleanser", "moisturizer", "sunscreen"], evening: ["gentle-cleanser", "moisturizer"] },
     adherence: () => 0.7, checkinProb: 0.75,
     irritation: () => 0,
