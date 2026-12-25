@@ -1,4 +1,5 @@
 import { ShareRequestSchema } from "@/contracts";
+import { emitReviewNeeded } from "@/server/automation/events";
 import { clinic } from "@/server/clinic/store";
 import { authorize, json, rateLimited, readBody } from "@/server/clinic/http";
 import { summarize } from "@/server/clinic/stats";
@@ -12,5 +13,7 @@ export async function POST(req: Request) {
   const body = await readBody(req, ShareRequestSchema);
   if (!body.ok) return body.res;
   const p = await clinic.share(body.data);
-  return json({ patientId: p.id, summary: summarize(p, await clinic.consultations(p.id)) }, 201);
+  const summary = summarize(p, await clinic.consultations(p.id));
+  void emitReviewNeeded(summary);
+  return json({ patientId: p.id, summary }, 201);
 }

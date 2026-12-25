@@ -16,11 +16,13 @@
     "ble:gen": "node scripts/gen-ble.mts",
     "firmware:test": "make -C firmware/esp32-probe test",
     "demo": "bash scripts/demo.sh",
+    "automation": "bash scripts/automation.sh",
     "demo:reset": "rm -rf .demo-data && echo 'clinic data reset (synthetic cohort regenerates on next request)'"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "@mediapipe/tasks-vision": "^1.2.3",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "clsx": "^2.1.1",
     "framer-motion": "^14.1.0",
     "lucide-react": "^1.55.0",

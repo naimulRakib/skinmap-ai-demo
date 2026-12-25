@@ -1,0 +1,24 @@
+# n8n for SkinMap only: its own port, container and data, separate from any other n8n on this machine.
+name: skinmap-n8n
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.7.6
+    container_name: skinmap-n8n
+    ports: ["127.0.0.1:${SKINMAP_N8N_PORT:-5679}:5678"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      GENERIC_TIMEZONE: Asia/Dhaka
+      TZ: Asia/Dhaka
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false" # the workflows read the settings below; do not put other secrets here
+      N8N_WEBHOOK_URL: http://localhost:${SKINMAP_N8N_PORT:-5679}/
+      SKINMAP_URL: ${SKINMAP_URL:-http://host.docker.internal:3000}
+      SKINMAP_API_KEY: ${CLINIC_API_KEY:-demo-clinic-key}
+      SKINMAP_CITY: ${SKINMAP_CITY:-dhaka}
+      TELEGRAM_USER_CHAT_ID: ${TELEGRAM_USER_CHAT_ID:-}
+      TELEGRAM_DOCTOR_CHAT_ID: ${TELEGRAM_DOCTOR_CHAT_ID:-}
+    volumes:
+      - data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+volumes:
+  data:

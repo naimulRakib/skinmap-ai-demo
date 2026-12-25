@@ -24,6 +24,9 @@ for port in 3000 8000 8765; do
 done
 node scripts/setup-mediapipe.mjs >/dev/null || die "could not prepare the MediaPipe face model"
 
+# urgent-review events go to the SkinMap n8n (npm run automation); harmless when it is not running
+export N8N_WEBHOOK_URL="${N8N_WEBHOOK_URL-http://localhost:5679/webhook/skinmap-review}"
+
 # ── services ─────────────────────────────────────────────────────────────────
 say "vision service  → http://127.0.0.1:8000/health"
 (cd services/vision && exec .venv/bin/uvicorn vision_service.app:app --port 8000 >"$LOGS/vision.log" 2>&1) & PIDS+=($!)

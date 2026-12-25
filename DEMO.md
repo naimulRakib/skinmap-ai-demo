@@ -59,6 +59,7 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 | Scan result | **ছবি বিশ্লেষণ করুন** → consent | The only place a face photo leaves this computer, and only after consent. |
 | Scan result | **বাংলাদেশের ত্বকের এআই শেখাতে…** | A second, separate consent. The owner can delete the photo on the Privacy page. |
 | `/bn/label` | Sign in, label a drawn sample, turn on **এআই প্রস্তাব** | Two blind labels per photo, a third on disagreement. |
+| n8n (`npm run automation`) | Open **SkinMap: clinic AI agent (MCP)** and ask about today's patients | Claude picks the tools; a safety gate outside the model checks every answer. Needs an Anthropic credential in n8n. Details: `automation/README.md`. |
 
 The sensor page works without the Python simulator (built-in dummy probe).
 
@@ -91,7 +92,7 @@ The sensor page works without the Python simulator (built-in dummy probe).
 - **Wrinkle model:** a published research model. Its output looks right, but its published accuracy could not be reproduced here, so it is labelled experimental and never drives decisions.
 - **Probe:** the ESP32 firmware compiles and is tested on the host, but has not yet been run on assembled hardware. Calibration against a Corneometer and a pH meter is still to do.
 - **Bangladeshi acne model:** does not exist yet. The collection, labelling and fine-tuning tools work; the consented data is still to be collected.
-- **Reminders:** need the app or a browser tab open. Push when the app is closed needs a push server.
+- **Reminders:** in the app they need an open tab. The n8n sun guard also reaches a closed app, through Telegram, for one city and one chat; it does not know each user's own schedule.
 - **Premium:** a demo switch stored in the browser, not a payment system.
 - **Labelling access:** one shared code; experts are told apart by the name they type. Real deployments need proper accounts.
 - **Weather:** Open-Meteo's free tier is for non-commercial use.

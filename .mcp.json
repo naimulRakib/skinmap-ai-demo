@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "skinmap": {
+      "type": "http",
+      "url": "http://localhost:3000/api/mcp",
+      "headers": { "Authorization": "Bearer ${CLINIC_API_KEY:-demo-clinic-key}" }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "id": "skinmapUrgent001",
+  "name": "SkinMap: urgent review",
+  "active": false,
+  "nodes": [
+    {
+      "id": "skinmap-event",
+      "name": "SkinMap event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "skinmap-review",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "skinmap-review"
+    },
+    {
+      "id": "from-skinmap",
+      "name": "From SkinMap",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.headers['x-api-key'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $env.SKINMAP_API_KEY }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "alert-doctor",
+      "name": "Alert doctor",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        -20
+      ],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_DOCTOR_CHAT_ID }}",
+        "text": "=জরুরি পর্যালোচনা দরকার: {{ $json.body.patientId }}\nঅবস্থা: {{ $json.body.status }}, সাম্প্রতিক সতর্কতার লক্ষণ: {{ $json.body.redFlags7d }}\n{{ $json.body.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## Urgent review\nThe app calls this the moment a patient who shares data with the clinic needs review. Rules raise the alarm; no AI in this path.\n\nTo deliver: add a Telegram credential to the last node, set the chat id in `automation/n8n/.env`, enable the node.",
+        "height": 200,
+        "width": 420
+      }
+    }
+  ],
+  "connections": {
+    "SkinMap event": {
+      "main": [
+        [
+          {
+            "node": "From SkinMap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From SkinMap": {
+      "main": [
+        [
+          {
+            "node": "Alert doctor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka"
+  },
+  "pinData": {},
+  "tags": []
+}
