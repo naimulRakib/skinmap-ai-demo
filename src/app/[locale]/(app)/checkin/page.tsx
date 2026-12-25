@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRoutineLog } from "@/store/routine-log-store";
+import { useAgentStore } from "@/store/agent-store";
+import { localDay } from "@/core/routine/today";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { repository } from "@/adapters/store/repository";
@@ -27,6 +30,15 @@ export default function CheckinPage() {
     async function load() {
       const plan = await repository.getRoutinePlan();
       setRoutine(plan);
+      // start from what is already ticked today (routine page, agent): submitting must not erase it
+      const day = localDay(clock.today());
+      const prev = (await repository.getRecentCheckIns(1)).find((c) => localDay(c.date) === day);
+      setCompletedIds(useRoutineLog.getState().done[day] ?? prev?.completedStepIds ?? []);
+      if (prev) {
+        setIrritation(prev.irritationLevel);
+        setActiveRedFlags(prev.redFlags);
+        setNote(prev.note ?? "");
+      }
     }
     load();
   }, []);
@@ -60,7 +72,10 @@ export default function CheckinPage() {
     };
 
     await repository.saveCheckIn(checkIn);
+    useRoutineLog.getState().setDay(localDay(checkIn.date), completedIds);
     
+    useAgentStore.getState().updateDay(localDay(checkIn.date), (d) => ({ doneTasks: [...new Set([...d.doneTasks, "checkin"])] }));
+
     // In demo, we redirect to decision so the engine runs right away
     router.push("/bn/decision");
   };

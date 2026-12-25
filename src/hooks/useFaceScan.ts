@@ -15,6 +15,12 @@ import { useVisionStore } from "@/store/vision-store";
 
 export type ScanPhase = "init" | "ready" | "analyzing" | "result" | "error";
 export type ScanError = "camera_denied" | "camera_unsupported" | "model_failed" | "analyze_failed" | "photo_no_face" | "photo_unreadable";
+/** The analysed crop, kept in memory only while the result is on screen. */
+export interface ScanPhoto {
+  blob: Blob;
+  /** forehead-to-chin height as a fraction of the crop height */
+  faceHeight: number;
+}
 export interface LiveQuality {
   ok: boolean;
   reasons: QualityReason[];
@@ -36,6 +42,7 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
   const [quality, setQuality] = useState<LiveQuality | null>(null);
   const [hold, setHold] = useState(0);
   const [result, setResult] = useState<VisionResult | null>(null);
+  const [photo, setPhoto] = useState<ScanPhoto | null>(null);
   const [runId, setRunId] = useState(0);
 
   const phaseRef = useRef<ScanPhase>("init");
@@ -79,6 +86,7 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
         const res = await analyzeFace(blob, rel, { forceOffline: useDemoStore.getState().isForceOffline });
         addResult(res);
         setResult(res);
+        setPhoto({ blob, faceHeight: Math.abs(rel[152].y - rel[10].y) });
         stopCamera();
         setPhase("result");
       } catch {
@@ -249,6 +257,7 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
   const restart = useCallback(() => {
     setError(null);
     setResult(null);
+    setPhoto(null);
     setQuality(null);
     setHold(0);
     ptsRef.current = null;
@@ -262,5 +271,5 @@ export function useFaceScan({ videoRef, canvasRef, enabled }: Options) {
     autoPausedRef.current = paused;
   }, []);
 
-  return { phase, error, quality, hold, result, capture, analyzeImage, restart, setAutoCapturePaused };
+  return { phase, error, quality, hold, result, photo, capture, analyzeImage, restart, setAutoCapturePaused };
 }

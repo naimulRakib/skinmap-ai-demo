@@ -15,7 +15,8 @@
     "prebuild": "node scripts/setup-mediapipe.mjs",
     "ble:gen": "node scripts/gen-ble.mts",
     "firmware:test": "make -C firmware/esp32-probe test",
-    "demo": "bash scripts/demo.sh"
+    "demo": "bash scripts/demo.sh",
+    "demo:reset": "rm -rf .demo-data && echo 'clinic data reset (synthetic cohort regenerates on next request)'"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -23,12 +24,12 @@
     "clsx": "^2.1.1",
     "framer-motion": "^14.1.0",
     "lucide-react": "^1.55.0",
-    "next": "16.4.0",
+    "next": "16.5.3",
     "next-intl": "^4.14.9",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tailwind-merge": "^3.7.0",
-    "zod": "^4.6.5",
+    "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -44,7 +45,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.5.3",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5",

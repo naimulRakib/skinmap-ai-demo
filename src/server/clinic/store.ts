@@ -1,0 +1,156 @@
+import { mkdir, readFile, rename, writeFile, rm } from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import type { Consultation, ConsultationCreate, Patient, ShareRequest } from "@/contracts";
+import { buildCohort } from "./cohort";
+import { computeDays, isoDay, type RawDay } from "./days";
+
+/**
+ * Demo clinic store: one JSON file (default .demo-data/clinic.json, git-ignored). Synthetic patients are rebuilt
+ * for the current date on first use each day; live (shared) patients and consultations are kept.
+ * Writes are serialised in-process and atomic (temp file + rename), so a crash never leaves half a file.
+ */
+
+interface ClinicFile {
+  version: 1;
+  generatedFor: string;
+  patients: Patient[];
+  consultations: Consultation[];
+}
+
+const dataDir = () => process.env.CLINIC_DATA_DIR || path.join(process.cwd(), ".demo-data");
+const filePath = () => path.join(dataDir(), "clinic.json");
+const today = () => isoDay(Date.now());
+
+let queue: Promise<unknown> = Promise.resolve();
+function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function load(): Promise<ClinicFile> {
+  let data: ClinicFile | null = null;
+  try {
+    data = JSON.parse(await readFile(filePath(), "utf8")) as ClinicFile;
+  } catch {
+    data = null; // missing or unreadable: start fresh
+  }
+  const day = today();
+  if (!data || data.version !== 1) {
+    data = { version: 1, generatedFor: day, patients: buildCohort(day), consultations: [] };
+    await save(data);
+  } else if (data.generatedFor !== day) {
+    data = { ...data, generatedFor: day, patients: [...buildCohort(day), ...data.patients.filter((p) => p.live)] };
+    await save(data);
+  }
+  return data;
+}
+
+async function save(data: ClinicFile): Promise<void> {
+  await mkdir(dataDir(), { recursive: true });
+  const tmp = `${filePath()}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(data));
+  await rename(tmp, filePath());
+}
+
+export const clinic = {
+  async patients(): Promise<Patient[]> {
+    return serial(async () => (await load()).patients);
+  },
+
+  async patient(id: string): Promise<Patient | null> {
+    return serial(async () => (await load()).patients.find((p) => p.id === id) ?? null);
+  },
+
+  async consultations(patientId?: string): Promise<Consultation[]> {
+    return serial(async () => {
+      const all = (await load()).consultations;
+      return (patientId ? all.filter((c) => c.patientId === patientId) : all).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    });
+  },
+
+  /** Records a consultation and applies its routine changes to the patient's plan (doctor changes bypass the freeze). */
+  async addConsultation(patientId: string, input: ConsultationCreate): Promise<Consultation | null> {
+    return serial(async () => {
+      const data = await load();
+      const p = data.patients.find((x) => x.id === patientId);
+      if (!p) return null;
+      const c: Consultation = { ...input, id: `c-${randomUUID().slice(0, 8)}`, patientId, createdAt: new Date().toISOString(), acceptedAt: null };
+      data.consultations.push(c);
+      if (input.routineChanges.length) {
+        let steps = [...p.routine.steps];
+        for (const ch of input.routineChanges) {
+          if (ch.action === "add") {
+            if (!steps.some((s) => s.blockId === ch.blockId && s.period === ch.period)) {
+              const n = steps.filter((s) => s.period === ch.period).length + 1;
+              steps.push({ id: `${ch.period === "morning" ? "am" : "pm"}-d${n}-${ch.blockId.slice(0, 8)}`, blockId: ch.blockId, period: ch.period, addedBy: "doctor" });
+            }
+          } else {
+            steps = steps.filter((s) => !(s.blockId === ch.blockId && s.period === ch.period));
+          }
+        }
+        p.routine = { steps, changedAt: today() };
+      }
+      await save(data);
+      return c;
+    });
+  },
+
+  async markAccepted(consultationId: string): Promise<Consultation | null> {
+    return serial(async () => {
+      const data = await load();
+      const c = data.consultations.find((x) => x.id === consultationId);
+      if (!c) return null;
+      c.acceptedAt ??= new Date().toISOString();
+      await save(data);
+      return c;
+    });
+  },
+
+  /** Upserts the live app user from a consented snapshot. Returns the clinic patient id. */
+  async share(req: ShareRequest): Promise<Patient> {
+    return serial(async () => {
+      const data = await load();
+      const id = `live-${req.shareId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12)}`;
+      const existing = data.patients.find((p) => p.id === id);
+      const routine: Patient["routine"] = {
+        steps: req.routine.steps.map((s) => ({ ...s, addedBy: existing?.routine.steps.find((e) => e.blockId === s.blockId && e.period === s.period)?.addedBy ?? "system" })),
+        changedAt: req.routine.changedAt,
+      };
+
+      // one raw day per calendar date that has a check-in, a probe reading or a scan
+      const byDate = new Map<string, RawDay>();
+      const dayOf = (date: string): RawDay => {
+        let d = byDate.get(date);
+        if (!d) {
+          d = { date, checkedIn: false, stepsDone: [], irritation: 0, redFlags: [], note: null };
+          byDate.set(date, d);
+        }
+        return d;
+      };
+      for (const c of req.checkIns) {
+        Object.assign(dayOf(c.date), { checkedIn: true, stepsDone: c.completedStepIds, irritation: c.irritationLevel, redFlags: c.redFlags, note: c.note });
+      }
+      for (const m of [...req.measurements].sort((a, b) => a.endedAt - b.endedAt)) {
+        dayOf(isoDay(m.endedAt)).sensor = { hydration: m.hydrationAU, ph: m.ph, tewl: m.tewl, erythema: m.erythemaIndex, sebum: m.sebumUgCm2, source: m.source };
+      }
+      for (const s of [...req.scans].sort((a, b) => a.ts - b.ts)) {
+        dayOf(isoDay(s.ts)).scan = { acneCount: s.acneCount, rednessIdx: s.rednessIdx, ita: s.ita };
+      }
+      const patient: Patient = {
+        id, displayName: `${req.profile.displayName} (live)`, cityId: req.profile.cityId, skinTendency: req.profile.skinTendency,
+        mainConcern: req.profile.mainConcern || "Shared from the SkinMap app", synthetic: false, live: true,
+        sharedAt: new Date().toISOString(), routine, days: computeDays(id, routine, [...byDate.values()]),
+      };
+      data.patients = [...data.patients.filter((p) => p.id !== id), patient];
+      await save(data);
+      return patient;
+    });
+  },
+
+  /** Deletes the file; the next read rebuilds the synthetic cohort. */
+  async reset(): Promise<void> {
+    return serial(() => rm(filePath(), { force: true }));
+  },
+};

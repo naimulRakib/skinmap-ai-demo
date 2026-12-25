@@ -1,0 +1,26 @@
+import { getBlock } from "@/core/routine/builder";
+import { clinic } from "@/server/clinic/store";
+import { authorize, describeRoutine, json } from "@/server/clinic/http";
+
+export const runtime = "nodejs";
+
+/** GET /api/v1/patients/{id}/advice : the latest consultation for the patient app, with block details for each change */
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = authorize(req);
+  if (denied) return denied;
+  const { id } = await params;
+  const p = await clinic.patient(id);
+  if (!p) return json({ error: "not_found" }, 404);
+  const latest = (await clinic.consultations(id))[0] ?? null;
+  return json({
+    patientId: id,
+    consultation: latest && {
+      ...latest,
+      routineChanges: latest.routineChanges.map((c) => {
+        const b = getBlock(c.blockId);
+        return { ...c, nameBn: b?.nameBn ?? c.blockId, nameEn: b?.nameEn ?? c.blockId };
+      }),
+    },
+    routine: describeRoutine(p),
+  });
+}

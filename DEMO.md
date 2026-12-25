@@ -28,7 +28,7 @@ npm run demo          # builds if needed, starts all 3 services, prints READY; C
 Open **http://localhost:3000/bn in Chrome** on a laptop. The camera needs localhost or HTTPS, and Bluetooth works only in Chrome or Edge (not on an iPhone).
 On a projector the app is shown inside a phone frame. Press **D** for the Demo Director (switch persona, time-travel, force offline, show talking points).
 
-## 3. The 4-minute script
+## 3. The 6-minute script (patient app, then doctor portal)
 
 | Time | Screen | Do | Say |
 |---|---|---|---|
@@ -40,9 +40,31 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 | 2:00 | Sensor | Switch to **ব্লুটুথ প্রোব**, connect (if the ESP32 is there) | Same screen, real hardware; every number is labelled with its source. |
 | 2:30 | More → **কেন এই সিদ্ধান্ত?** | Show the decision and its inputs | The decision rules are deterministic; each input shows where it came from (sensor, camera, user). |
 | 3:00 | More → **স্কিন সহকারী** | Tap **আমার ত্বকের অবস্থা ব্যাখ্যা করুন**, then type `আমার মুখ ফুলে যাচ্ছে` | Every answer passes a Bengali safety filter; warning signs get emergency advice at once. |
-| 3:40 | Close | Press D → talking points | What's next: consented South Asian skin data and a real probe. |
+| 3:40 | More → **রুটিন** | Tick two steps, open **কীভাবে ব্যবহার করবেন** on one | How to use, amount, wait time, "why for you today" from the probe; streak, week strip and 4-week heatmap. |
+| 4:10 | More → **বিশেষজ্ঞ** | **শেয়ার করুন** → consent sheet → confirm | Only numbers are shared, never the photo. |
+| 4:30 | Second window: `/bn/doctor` (or Demo Director → Doctor portal) | The shared patient appears at the top with **LIVE** | Clinic view in English: triage by urgency, cohort stats, all computed by the same decision engine. |
+| 4:50 | Click the LIVE patient | Click a day bar; then **AI assist** → **Use** on a suggestion → **Send to patient** | Day-by-day timeline from the probe and check-ins. AI only suggests; the doctor decides. |
+| 5:30 | Back in the app (**বিশেষজ্ঞ**) | The doctor's advice appears within 5 s → **পরিবর্তন গ্রহণ করুন** → open **রুটিন** | The new step carries the **ডাক্তারের পরামর্শে** badge. |
+| 5:50 | `/bn/doctor/api` | Press **Try it** | Clinics can pull the same data over a REST API (OpenAPI at `/api/v1/openapi.json`). |
+| 6:10 | Close | Press D → talking points | What's next: consented South Asian skin data and a real probe. |
+
+### Extra: the day agent, cloud photo analysis and expert labelling
+
+| Screen | Do | Say |
+|---|---|---|
+| Home | Point at the agent card and the UV line | Live hourly forecast for the user's city (Profile → city). Offline it shows a labelled dummy forecast. |
+| More → **স্কিন এজেন্ট** | Show the two free reminders | Reminders appear while the app is open in a tab. |
+| **প্রিমিয়াম** | **ডেমো হিসেবে আনলক করুন** | Demo unlock: no payment exists yet. |
+| Agent | Type `দুপুর ১টায় সানস্ক্রিন মনে করিয়ে দাও` | Every step gets a time; sunscreen repeats follow the UV index. The AI may only move times and add reminders, never change products. |
+| Scan result | **ছবি বিশ্লেষণ করুন** → consent | The only place a face photo leaves this computer, and only after consent. |
+| Scan result | **বাংলাদেশের ত্বকের এআই শেখাতে…** | A second, separate consent. The owner can delete the photo on the Privacy page. |
+| `/bn/label` | Sign in, label a drawn sample, turn on **এআই প্রস্তাব** | Two blind labels per photo, a third on disagreement. |
+
+The sensor page works without the Python simulator (built-in dummy probe).
 
 ## 4. Before you present: checklist
+
+- [ ] `npm run demo:reset`, then open `/bn/doctor` once (8 synthetic patients, none LIVE)
 
 - [ ] `npm run demo` prints READY, and `vision models` shows `"acne":true,"wrinkle":true`
 - [ ] Laptop **plugged in, lid open**; good, even light on your face (window light, no strong backlight)
@@ -59,6 +81,8 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 | Sensor says the simulator is not running | `npm run demo` was not used, or port 8765 is taken. Restart the demo. |
 | Bluetooth chooser is empty | Probe not powered or not advertising; switch to **সিমুলেটর** and continue. |
 | A page looks empty after a refresh | Go to Home once (the demo persona reloads automatically). |
+| Doctor portal shows old consultations | `npm run demo:reset` (deletes `.demo-data/`; the synthetic cohort regenerates). |
+| AI assist says "Rule-based summary" | No `ANTHROPIC_API_KEY` (or offline). The rule-based brief is labelled; carry on. |
 | Need a clean start | Demo Director (D) → reset, or Privacy → delete all data. |
 
 ## 6. Be honest about (investors will ask)
@@ -66,6 +90,11 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 - **Acne model:** trained on ACNE04 (side-view clinical photos, East Asian patients, academic licence). Test-set lesion-count correlation is 0.73 and the severity grade is within one level 97% of the time. It has not been validated on frontal selfies or South Asian skin.
 - **Wrinkle model:** a published research model. Its output looks right, but its published accuracy could not be reproduced here, so it is labelled experimental and never drives decisions.
 - **Probe:** the ESP32 firmware compiles and is tested on the host, but has not yet been run on assembled hardware. Calibration against a Corneometer and a pH meter is still to do.
+- **Bangladeshi acne model:** does not exist yet. The collection, labelling and fine-tuning tools work; the consented data is still to be collected.
+- **Reminders:** need the app or a browser tab open. Push when the app is closed needs a push server.
+- **Premium:** a demo switch stored in the browser, not a payment system.
+- **Labelling access:** one shared code; experts are told apart by the name they type. Real deployments need proper accounts.
+- **Weather:** Open-Meteo's free tier is for non-commercial use.
 - **Not a medical device:** these are wellness indicators, not a diagnosis.
 
 Details: `ml/README.md` (models), `firmware/esp32-probe/README.md` (hardware), `services/*/README.md`.

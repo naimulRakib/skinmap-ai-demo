@@ -51,6 +51,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default=str(ROOT / "runs" / "acne"))
     ap.add_argument("--smoke", action="store_true", help="a few steps, to check the loop")
+    ap.add_argument("--init", default=None, help="fine-tune: start from this checkpoint (e.g. runs/acne/best.pt)")
     ap.add_argument("--resume", action="store_true", help="continue from <out>/state.pt (saved after every epoch)")
     a = ap.parse_args()
 
@@ -58,8 +59,14 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     torch.manual_seed(0)
-    model = AcneNet(ensure_backbone()).to(device)
+    if a.init:
+        model = AcneNet()
+        model.load_state_dict(torch.load(a.init, map_location="cpu", weights_only=True))   # tensors only
+        model = model.to(device)
+    else:
+        model = AcneNet(ensure_backbone()).to(device)
     train = AcneDataset("train", train=True, crop=a.crop)
+    a.bs = min(a.bs, max(1, len(train)))   # small sets: drop_last must not leave zero batches
     loader = DataLoader(train, batch_size=a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=a.workers > 0)
     steps_per_epoch = 3 if a.smoke else len(loader)
     total = a.epochs * steps_per_epoch

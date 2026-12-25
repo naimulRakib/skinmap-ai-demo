@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { X, Clock, RotateCcw, WifiOff, MessageSquare } from "lucide-react";
+import { X, Clock, RotateCcw, WifiOff, MessageSquare, Stethoscope } from "lucide-react";
+import { useAgentStore } from "@/store/agent-store";
 import { useDemoStore } from "@/store/demo-store";
 import { PERSONA_IDS, type PersonaId } from "@/lib/constants";
 import { repository } from "@/adapters/store/repository";
@@ -136,6 +137,7 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
             id="demo-reset"
             onClick={() => {
               resetDemo();
+              useAgentStore.getState().reset();
               // eslint-disable-next-line @next/next/no-location-assign-relative-destination
               window.location.href = "/bn/onboarding";
             }}
@@ -170,6 +172,16 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
             <MessageSquare size={15} />
             {t("talkingPoints")}
           </button>
+          <a
+            id="demo-doctor-portal"
+            href="/bn/doctor"
+            target="_blank"
+            rel="noopener"
+            className="col-span-2 flex items-center gap-2 p-3 rounded-2xl text-sm bg-navy-800 text-white/70 hover:bg-navy-700 hover:text-white transition-colors"
+          >
+            <Stethoscope size={15} />
+            Doctor portal (English) ↗
+          </a>
         </div>
 
         <p className="text-white/20 text-xs text-center">

@@ -1,159 +1,108 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useAppStore } from "@/store/app-store";
-import { repository } from "@/adapters/store/repository";
-import type { RoutinePlan, CheckIn } from "@/db/schema";
-import { CheckCircle2, Circle, Sun, Moon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useEffect } from "react";
 import Link from "next/link";
+import { Bot, Camera, Check, CheckCircle2, ChevronRight, Circle, Flame, Moon, Sun } from "lucide-react";
+import { WeatherStrip } from "@/components/agent/WeatherStrip";
+import { nextTask } from "@/core/agent/schedule";
+import { bnTime } from "@/core/agent/time";
+import { completionByDay, localDay, streak } from "@/core/routine/today";
+import type { RoutineStep } from "@/db/schema";
+import { useAgent } from "@/hooks/useAgent";
+import { setStepsDone } from "@/lib/complete-steps";
 import { formatBnDate } from "@/lib/format-bn";
+import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
+import { useRoutineLog } from "@/store/routine-log-store";
+
+const greeting = (h: number) => (h < 5 ? "শুভ রাত্রি" : h < 12 ? "শুভ সকাল" : h < 16 ? "শুভ দুপুর" : h < 19 ? "শুভ বিকাল" : "শুভ সন্ধ্যা");
 
 export default function HomePage() {
-  const { profile } = useAppStore();
-  const [routine, setRoutine] = useState<RoutinePlan | null>(null);
-  const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
+  const profile = useAppStore((s) => s.profile);
+  const done = useRoutineLog((s) => s.done);
+  const agent = useAgent();
+  const { plan, checkIns, day, now, weather, nowMin, tasks } = agent;
 
   useEffect(() => {
-    async function loadData() {
-      // (after a refresh the app layout restores the active demo persona before this runs)
-      const plan = await repository.getRoutinePlan();
-
-      setRoutine(plan);
-
-      const checkIns = await repository.getRecentCheckIns(1);
-      if (checkIns.length > 0) {
-        setCheckIn(checkIns[0]);
-      }
-    }
-    loadData();
-  }, []);
-
-  useEffect(() => {
-    if (!profile) {
-      window.location.href = "/bn/onboarding";
-    }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (!profile) window.location.href = "/bn/onboarding";
   }, [profile]);
 
-  if (!profile || !routine) {
+  if (!profile || !plan) {
     return (
-      <div className="p-6 flex flex-col gap-4">
-        <div className="h-8 w-1/2 bg-surface-200 rounded animate-pulse" />
-        <div className="h-32 bg-surface-200 rounded-2xl animate-pulse" />
-        <div className="h-48 bg-surface-200 rounded-2xl animate-pulse" />
+      <div className="flex flex-col gap-4 p-6">
+        <div className="h-8 w-1/2 animate-pulse rounded bg-surface-200" />
+        <div className="h-32 animate-pulse rounded-2xl bg-surface-200" />
+        <div className="h-48 animate-pulse rounded-2xl bg-surface-200" />
       </div>
     );
   }
 
-  const completedIds = checkIn?.completedStepIds || [];
+  const total = plan.morningSteps.length + plan.eveningSteps.length;
+  const byDay = completionByDay(checkIns.filter((c) => !(localDay(c.date) in done)), total, done);
+  const days = streak(byDay, day);
+  const doneToday = new Set(done[day] ?? checkIns.find((c) => localDay(c.date) === day)?.completedStepIds ?? []);
+  const next = nextTask(tasks);
 
   return (
-    <div className="p-6 pb-28">{/* room for the floating check-in button */}
-      <header className="mb-8">
-        <h1 className="font-display text-2xl font-bold text-navy-900 mb-1">
-          শুভ সকাল, {profile.displayName.split(" ")[0]}
-        </h1>
-        <p className="text-navy-400 text-sm">{formatBnDate(new Date())}</p>
+    <div className="space-y-5 p-6 pb-28">
+      <header>
+        <h1 className="mb-1 font-display text-2xl font-bold text-navy-950">{greeting(now.getHours())}!</h1>
+        <p className="text-sm text-slate-500">{profile.displayName} · {formatBnDate(now)}</p>
       </header>
 
-      {/* Progress Widget */}
-      <section className="mb-8 bg-linear-to-br from-teal-500 to-teal-700 rounded-3xl p-6 text-white shadow-teal">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="font-semibold text-teal-50">আপনার অগ্রগতি</h2>
-          <Link href="/bn/progress" className="text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full transition-colors">
-            বিস্তারিত
-          </Link>
+      <section className="rounded-3xl bg-linear-to-br from-teal-600 to-teal-800 p-5 text-white">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-sm font-semibold"><Bot size={18} aria-hidden /> স্কিন এজেন্ট</h2>
+          <span className="inline-flex items-center gap-1 text-xs"><Flame size={14} aria-hidden /> {days ? `টানা ${days.toLocaleString("bn-BD")} দিন` : "আজ শুরু করুন"}</span>
         </div>
-        <div className="flex items-end gap-2">
-          <span className="text-4xl font-display font-bold">১৪</span>
-          <span className="text-teal-100 mb-1">দিন ধরে রুটিন মানছেন</span>
-        </div>
+        {next ? (
+          <div className="mt-3 flex items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-white/80">{next.status === "due" ? "এখনই" : bnTime(next.at)}</p>
+              <p className="font-display text-xl font-bold">{next.title}</p>
+              <p className="line-clamp-2 text-xs text-white/80">{next.body}</p>
+            </div>
+            {next.status === "due" && <button onClick={() => void agent.complete(next)} aria-label={`${next.title} করেছি`} className="flex items-center justify-center rounded-full bg-white text-teal-700"><Check aria-hidden /></button>}
+          </div>
+        ) : <p className="mt-3 font-display text-lg font-bold">আজকের সব কাজ শেষ 🎉</p>}
+        <Link href="/bn/agent" className="mt-3 flex items-center justify-center gap-1 rounded-xl bg-white/15 text-sm font-medium">পুরো দিনের পরিকল্পনা <ChevronRight size={16} aria-hidden /></Link>
       </section>
 
-      {/* Morning Routine */}
-      <section className="mb-8">
-        <h2 className="font-semibold text-navy-900 mb-4 flex items-center gap-2">
-          <Sun size={18} className="text-amber-500" /> সকালের রুটিন
-        </h2>
-        <div className="space-y-3">
-          {routine.morningSteps.map((step) => {
-            const isDone = completedIds.includes(step.id);
-            return (
-              <div
-                key={step.id}
-                className={cn(
-                  "flex items-start gap-4 p-4 rounded-2xl border transition-all duration-300",
-                  isDone
-                    ? "bg-teal-50/50 border-teal-100"
-                    : "bg-white border-surface-200 shadow-sm"
-                )}
-              >
-                <div className="mt-0.5">
-                  {isDone ? (
-                    <CheckCircle2 size={20} className="text-teal-500" />
-                  ) : (
-                    <Circle size={20} className="text-navy-200" />
-                  )}
-                </div>
-                <div>
-                  <h3 className={cn("font-medium", isDone ? "text-teal-900" : "text-navy-900")}>
-                    {step.nameBn}
-                  </h3>
-                  <p className="text-sm text-navy-500 mt-1">{step.whyBn}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {weather && <WeatherStrip weather={weather} nowMin={nowMin} />}
 
-      {/* Evening Routine */}
-      <section className="mb-8">
-        <h2 className="font-semibold text-navy-900 mb-4 flex items-center gap-2">
-          <Moon size={18} className="text-soft-blue-500" /> রাতের রুটিন
-        </h2>
-        <div className="space-y-3">
-          {routine.eveningSteps.map((step) => {
-            const isDone = completedIds.includes(step.id);
-            return (
-              <div
-                key={step.id}
-                className={cn(
-                  "flex items-start gap-4 p-4 rounded-2xl border transition-all duration-300",
-                  isDone
-                    ? "bg-teal-50/50 border-teal-100"
-                    : "bg-white border-surface-200 shadow-sm"
-                )}
-              >
-                <div className="mt-0.5">
-                  {isDone ? (
-                    <CheckCircle2 size={20} className="text-teal-500" />
-                  ) : (
-                    <Circle size={20} className="text-navy-200" />
-                  )}
-                </div>
-                <div>
-                  <h3 className={cn("font-medium", isDone ? "text-teal-900" : "text-navy-900")}>
-                    {step.nameBn}
-                  </h3>
-                  <p className="text-sm text-navy-500 mt-1">{step.whyBn}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <Link href="/bn/scan" className="flex items-center gap-3 rounded-2xl border border-surface-200 bg-white p-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Camera size={20} aria-hidden /></span>
+        <span className="flex-1 text-sm"><b className="block text-navy-950">ত্বকের ছবি বিশ্লেষণ</b><span className="text-slate-600">ক্যামেরা বা গ্যালারি থেকে</span></span>
+        <ChevronRight size={18} className="text-slate-400" aria-hidden />
+      </Link>
 
-      {/* Check-in CTA */}
-      <div className="fixed sm:absolute bottom-[84px] left-1/2 -translate-x-1/2 w-full max-w-[390px] px-6 pointer-events-none">
-        <Link
-          href="/bn/checkin"
-          className="pointer-events-auto w-full bg-navy-900 hover:bg-navy-800 text-white font-semibold py-4 rounded-2xl shadow-xl transition-all duration-200 flex items-center justify-center gap-2"
-        >
-          <CheckCircle2 size={18} />
-          আজকের রুটিন আপডেট করুন
-        </Link>
-      </div>
+      <Steps title="সকালের রুটিন" Icon={Sun} steps={plan.morningSteps} done={doneToday} />
+      <Steps title="রাতের রুটিন" Icon={Moon} steps={plan.eveningSteps} done={doneToday} />
+
+      <Link href="/bn/checkin" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-navy-950 py-3 font-semibold text-white">
+        <CheckCircle2 size={18} aria-hidden /> আজকের চেক-ইন দিন
+      </Link>
     </div>
+  );
+}
+
+function Steps({ title, Icon, steps, done }: { title: string; Icon: typeof Sun; steps: RoutineStep[]; done: Set<string> }) {
+  return (
+    <section>
+      <h2 className="mb-3 flex items-center gap-2 font-semibold text-navy-950"><Icon size={18} className="text-amber-dark" aria-hidden /> {title}</h2>
+      <div className="space-y-2">
+        {steps.map((s) => {
+          const ok = done.has(s.id);
+          return (
+            <button key={s.id} onClick={() => void setStepsDone([s.id], !ok)} aria-pressed={ok}
+              className={cn("flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition", ok ? "border-teal-100 bg-teal-50" : "border-surface-200 bg-white")}>
+              {ok ? <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-teal-600" aria-hidden /> : <Circle size={20} className="mt-0.5 shrink-0 text-slate-300" aria-hidden />}
+              <span><span className="block font-medium text-navy-950">{s.nameBn}</span><span className="block text-sm text-slate-600">{s.whyBn}</span></span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

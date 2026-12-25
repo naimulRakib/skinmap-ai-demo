@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DeviceCommand, DeviceEvent, SensorPacket, SensorZone } from "@/contracts";
 import { BleSensorAdapter } from "@/adapters/sensor/ble";
-import { SimSensorAdapter, DEFAULT_SIM_URL } from "@/adapters/sensor/sim";
+import { AutoSimAdapter } from "@/adapters/sensor/dummy";
+import { DEFAULT_SIM_URL } from "@/adapters/sensor/sim";
 import { MeasurementCollector } from "@/core/sensor/collector";
 import type { SensorPort, SensorStatus } from "@/ports/sensor";
 import { useSensorStore } from "@/store/sensor-store";
@@ -63,7 +64,7 @@ export function useSensor(): UseSensor {
   }, []);
 
   useEffect(() => {
-    const port: SensorPort = source === "ble" ? new BleSensorAdapter() : new SimSensorAdapter(process.env.NEXT_PUBLIC_SIM_URL ?? DEFAULT_SIM_URL);
+    const port: SensorPort = source === "ble" ? new BleSensorAdapter() : new AutoSimAdapter(process.env.NEXT_PUBLIC_SIM_URL ?? DEFAULT_SIM_URL);
     portRef.current = port;
     const unsub = port.subscribe({
       onStatus: (s) => {

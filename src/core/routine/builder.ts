@@ -1,15 +1,36 @@
 import type { RoutineStep } from "@/db/schema";
 import blocksData from "@/content/bn/routine-blocks.json";
 
+export type RoutineCategory = "cleanse" | "treat" | "hydrate" | "protect";
+
 export interface RoutineBlock {
   id: string;
   nameBn: string;
+  /** English name, used by the doctor portal and the API */
+  nameEn: string;
+  category: RoutineCategory;
+  categoryBn: string;
   whyBn: string;
+  whyEn: string;
+  howBn: string[];
+  amountBn: string;
+  waitBn: string;
+  frequencyBn: string;
+  tipBn: string;
+  avoidWithBn: string | null;
+  periods: ("morning" | "evening")[];
   source: string;
   status: "draft_review_planned";
 }
 
 const ALL_BLOCKS = blocksData as RoutineBlock[];
+
+/** Every block a routine (or a doctor) can use. */
+export const ROUTINE_BLOCKS: readonly RoutineBlock[] = ALL_BLOCKS;
+
+export function getBlock(id: string): RoutineBlock | undefined {
+  return ALL_BLOCKS.find((b) => b.id === id);
+}
 
 /**
  * Builds a basic routine plan from approved blocks.

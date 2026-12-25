@@ -55,5 +55,7 @@ models=$(curl -s http://127.0.0.1:8000/health)
 echo
 say "READY  →  open http://localhost:3000/bn  in Chrome (camera needs localhost/https; Bluetooth needs Chrome, not iPhone)"
 echo "  vision models: $models"
+echo "  doctor portal: http://localhost:3000/bn/doctor   ·   API: curl -H \"x-api-key: ${CLINIC_API_KEY:-demo-clinic-key}\" http://localhost:3000/api/v1/stats"
+echo "  expert labelling: http://localhost:3000/bn/label   ·   code: LABEL_ACCESS_CODE, or .dataset/access-code.txt after the first login attempt"
 echo "  press D in the app for the Demo Director · logs in $LOGS · Ctrl-C to stop"
 wait

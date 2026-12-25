@@ -1,0 +1,25 @@
+import { clinic } from "@/server/clinic/store";
+import { summarize } from "@/server/clinic/stats";
+import { authorize, describeRoutine, DISCLAIMER, json } from "@/server/clinic/http";
+
+export const runtime = "nodejs";
+
+/** GET /api/v1/patients/{id} : profile, current status, latest day and active routine */
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = authorize(req);
+  if (denied) return denied;
+  const { id } = await params;
+  const p = await clinic.patient(id);
+  if (!p) return json({ error: "not_found" }, 404);
+  const consultations = await clinic.consultations(id);
+  const { days, routine: _r, ...profile } = p;
+  void _r;
+  return json({
+    disclaimer: DISCLAIMER,
+    patient: profile,
+    summary: summarize(p, consultations),
+    latestDay: days.at(-1) ?? null,
+    routine: describeRoutine(p),
+    consultations: consultations.length,
+  });
+}

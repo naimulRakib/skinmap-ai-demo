@@ -9,6 +9,7 @@ import { formatBnDate } from "@/lib/format-bn";
 
 export default function ProgressPage() {
   const t = useTranslations("progress");
+  const tz = useTranslations("sensor.zones");
   const [scans, setScans] = useState<{ scan: Scan; observation: ScanObservation }[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -110,7 +111,7 @@ export default function ProgressPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-navy-900 capitalize mb-1">
-                  {region.name}
+                  {tz.has(region.name) ? tz(region.name) : region.name}
                 </p>
                 <p className="text-xs text-navy-500 leading-relaxed">
                   {region.observations.join(", ")}

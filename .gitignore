@@ -62,3 +62,10 @@ __pycache__/
 
 # demo launcher logs
 /.demo-logs/
+
+# demo clinic data (doctor portal)
+/.demo-data/
+
+# consented training photos + expert labels (never commit)
+/.dataset/
+/ml/data_bd/

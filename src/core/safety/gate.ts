@@ -19,9 +19,9 @@ export function validateText(text: string): GateResult {
   }
 
   // 2. Check banned terms
-  const lowerText = text.toLowerCase();
+  const lowerText = text.normalize("NFC").toLowerCase(); // ড়/য় have two encodings
   for (const term of BANNED_TERMS) {
-    if (lowerText.includes(term.toLowerCase())) {
+    if (lowerText.includes(term.normalize("NFC").toLowerCase())) {
       return { pass: false, reason: `Contains banned term: ${term}` };
     }
   }

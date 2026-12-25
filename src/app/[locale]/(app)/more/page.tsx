@@ -2,12 +2,15 @@ import Link from "next/link";
 
 export default function MorePage() {
   const links = [
+    { href: "/bn/agent", label: "স্কিন এজেন্ট ও রিমাইন্ডার" },
+    { href: "/bn/premium", label: "প্রিমিয়াম" },
     { href: "/bn/sensor", label: "সেন্সর (সিমুলেটেড)" },
     { href: "/bn/expert", label: "বিশেষজ্ঞ" },
     { href: "/bn/assistant", label: "স্কিন সহকারী" },
     { href: "/bn/decision", label: "কেন এই সিদ্ধান্ত?" },
     { href: "/bn/privacy", label: "গোপনীয়তা" },
-    { href: "/bn/profile", label: "প্রোফাইল" },
+    { href: "/bn/profile", label: "প্রোফাইল ও শহর" },
+    { href: "/bn/label", label: "বিশেষজ্ঞ লেবেলিং (চিকিৎসকদের জন্য)" },
   ];
   return (
     <div className="p-6">

@@ -1,67 +1,53 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+const openDirector = async (page: Page) => {
+  await page.keyboard.press('d');
+  await expect(page.locator('#demo-reset')).toBeVisible();
+};
 
 test.describe('SkinMap AI Demo Story', () => {
   test('Complete user loop - onboarding to decision', async ({ page }) => {
-    // Navigate to root (which redirects to /bn/onboarding or /bn/home)
+    // 1. Onboarding loads persona A and goes straight to home
     await page.goto('/');
-
-    // Ensure we start at onboarding or home
-    const url = page.url();
-    
-    // For the demo, we assume the user might already be onboarded due to Zustand persist
-    // So let's reset via Demo Director first
-    await page.keyboard.press('d');
-    
-    // Click Reset button inside Demo Director
-    const resetButton = page.locator('#demo-reset');
-    if (await resetButton.isVisible()) {
-      await resetButton.click();
-    }
-    
-    // Now we should definitely be at onboarding
-    await expect(page).toHaveURL(/.*\/onboarding/);
-    
-    // 1. Onboarding
+    await page.waitForURL(/\/bn\//);
+    await page.goto('/bn/onboarding');
     await page.getByRole('button', { name: 'শুরু করুন' }).click();
-    await expect(page).toHaveURL(/.*\/profile/);
-    
-    // 2. Profile
+    await expect(page).toHaveURL(/\/home/);
+    await expect(page.getByRole('heading', { name: 'সকালের রুটিন' })).toBeVisible();
+
+    // 2. Routine tab, and back home
+    await page.locator('#tab-routine').click();
+    await expect(page).toHaveURL(/\/routine/);
+    await expect(page.getByRole('heading', { name: 'আজকের রুটিন' })).toBeVisible();
+    await page.locator('#tab-home').click();
+
+    // 3. Check-in from the home button leads to the decision
+    await page.getByRole('link', { name: 'আজকের চেক-ইন দিন' }).click();
+    await expect(page).toHaveURL(/\/checkin/);
     await page.getByRole('button', { name: 'সংরক্ষণ করুন' }).click();
-    await expect(page).toHaveURL(/.*\/home/);
-    
-    // 3. Home
-    await expect(page.getByText('আজকের পরিস্থিতি')).toBeVisible();
-    
-    // 4. Tab Navigation -> Routine
-    await page.locator('a[href="/bn/routine"]').click();
-    await expect(page).toHaveURL(/.*\/routine/);
-    await expect(page.getByText('সকালের রুটিন')).toBeVisible();
-    
-    // 5. Tab Navigation -> Check-in
-    await page.locator('a[href="/bn/checkin"]').click();
-    await expect(page).toHaveURL(/.*\/checkin/);
-    
-    // Submit check-in
-    await page.getByRole('button', { name: 'চেক-ইন সম্পন্ন করুন' }).click();
-    
-    // 6. Redirects to Decision
-    await expect(page).toHaveURL(/.*\/decision/);
-    await expect(page.getByText('কেন এই সিদ্ধান্ত?')).toBeVisible();
-    
-    // 7. Demo Director -> Time Travel
-    await page.keyboard.press('d');
-    await page.getByText('+5').click();
-    
-    // 8. Demo Director -> Change Persona
-    await page.keyboard.press('d');
-    await page.locator('#demo-persona-persona-c').click();
-    
-    // Should reload and have persona C
+    await expect(page).toHaveURL(/\/decision/);
+    await expect(page.getByRole('heading', { name: 'কেন এই সিদ্ধান্ত?' })).toBeVisible();
+
+    // 4. Demo Director: time travel reloads the page
+    await openDirector(page);
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '+5' }).click()]);
+    await expect(page.getByRole('heading', { name: 'কেন এই সিদ্ধান্ত?' })).toBeVisible();
+
+    // 5. Demo Director: persona C must end in a warning that offers a specialist
+    await openDirector(page);
+    await Promise.all([page.waitForEvent('load'), page.locator('#demo-persona-persona-c').click()]);
     await page.goto('/bn/decision');
-    await expect(page.getByText('সতর্কতা: সাবধানে পর্যালোচনা করুন বা বিশেষজ্ঞের পরামর্শ নিন').or(page.getByText('জরুরি পরামর্শ নিন'))).toBeVisible();
-    
-    // 9. Expert Handoff
+    await expect(
+      page.getByText('পর্যালোচনা করুন: নতুন পণ্য বন্ধ করুন, বিশেষজ্ঞ দেখান').or(page.getByText('জরুরি পরামর্শ নিন')),
+    ).toBeVisible();
+
+    // 6. Expert handoff
     await page.goto('/bn/expert');
-    await expect(page.getByText('চর্মরোগ বিশেষজ্ঞের সঙ্গে কথা বলুন')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ডাক্তারের পরামর্শ', level: 1 })).toBeVisible();
+
+    // 7. Reset returns to onboarding
+    await openDirector(page);
+    await page.locator('#demo-reset').click();
+    await expect(page).toHaveURL(/\/onboarding/);
   });
 });

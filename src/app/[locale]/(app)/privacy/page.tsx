@@ -3,6 +3,11 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Download, Trash2, Shield, Info } from "lucide-react";
+import { PhotoConsents } from "@/components/scan/PhotoConsents";
+import { useAgentStore } from "@/store/agent-store";
+import { useRoutineLog } from "@/store/routine-log-store";
+import { useSensorStore } from "@/store/sensor-store";
+import { useVisionStore } from "@/store/vision-store";
 import { repository } from "@/adapters/store/repository";
 
 export default function PrivacyPage() {
@@ -28,6 +33,10 @@ export default function PrivacyPage() {
   const handleDelete = async () => {
     if (confirm("আপনি কি নিশ্চিত? সব ডেমো ডেটা মুছে যাবে।")) {
       await repository.resetAllData();
+      useAgentStore.getState().reset();
+      useRoutineLog.getState().clear();
+      useSensorStore.getState().clear();
+      useVisionStore.getState().clear();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/bn/onboarding";
     }
@@ -49,15 +58,16 @@ export default function PrivacyPage() {
         <Shield className="text-teal-600 shrink-0" size={24} />
         <div>
           <h3 className="font-semibold text-teal-900 mb-1">
-            লোকাল স্টোরেজ (ডেমো)
+            কোন তথ্য কোথায় যায়
           </h3>
           <p className="text-teal-800/80 text-sm leading-relaxed">
-            এই ডেমো প্রোটোটাইপে সব ডেটা শুধুমাত্র আপনার ডিভাইসে সংরক্ষিত থাকে। কোনো ডেটা আমাদের সার্ভারে যায় না।
+            আপনার রুটিন, চেক-ইন ও মাপ এই ডিভাইসে থাকে। এআই সহকারীকে প্রশ্ন করলে প্রশ্ন ও মাপের সংখ্যা Anthropic-এ যায়। মুখের ছবি বাইরে যায় শুধু আপনি আলাদা করে সম্মতি দিলে।
           </p>
         </div>
       </div>
 
       <div className="space-y-4">
+        <PhotoConsents />
         {/* Export Data */}
         <div className="bg-white rounded-2xl shadow-card p-5 border border-surface-200">
           <div className="flex items-start justify-between mb-4">

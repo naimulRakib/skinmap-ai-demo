@@ -4,6 +4,8 @@ import { useEffect, useRef, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Camera, X, Zap, ShieldCheck, ImageUp } from "lucide-react";
+import { CloudAnalysis } from "@/components/scan/CloudAnalysis";
+import { ContributePhoto } from "@/components/scan/ContributePhoto";
 import { ScanResults } from "@/components/scan/ScanResults";
 import { useFaceScan, type ScanError } from "@/hooks/useFaceScan";
 import type { QualityReason } from "@/core/scan/quality";
@@ -157,6 +159,12 @@ export default function ScanPage() {
         {phase === "result" && scan.result && (
           <div className="absolute inset-x-0 bottom-0 top-20 overflow-y-auto rounded-t-3xl bg-white p-5 z-30">
             <ScanResults result={scan.result} />
+            {scan.photo && (
+              <div className="mt-4 space-y-4">
+                <CloudAnalysis photo={scan.photo} vision={scan.result} />
+                <ContributePhoto photo={scan.photo} vision={scan.result} />
+              </div>
+            )}
             <div className="mt-5 grid grid-cols-2 gap-3 pb-4">
               <button onClick={scan.restart} className="min-h-12 rounded-chip bg-surface-100 text-sm font-medium text-navy-700">
                 {t("rescan")}

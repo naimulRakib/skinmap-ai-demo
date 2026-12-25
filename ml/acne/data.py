@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 from pathlib import Path
 
@@ -13,7 +14,8 @@ from torch.utils.data import Dataset
 
 from acne.model import STRIDE
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "acne"
+# ACNE_DATA=data_bd switches training and evaluation to the Bangladeshi set (relative to ml/)
+DATA = Path(__file__).resolve().parents[1] / os.environ.get("ACNE_DATA", "data/acne")
 
 
 def load_records(split: str) -> list[dict]:

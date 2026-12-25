@@ -65,6 +65,24 @@ also carry a whole-face `faceAcne.count` (used for the acne score) besides the p
 frontal), which foreshortens face width; height (landmark 10 to 152) is pose-invariant. Face height is 0.832 of the
 image width in ACNE04, so faces are scaled to 745 px tall before inference.
 
+### Fine-tuning on Bangladeshi faces
+
+The app collects consented photos (adults only, separate opt-in on the scan result) and dermatologists label them at `/bn/label`.
+Two experts label each photo without seeing each other's work; a disagreement goes to a third. Only lesions marked by at least two
+experts are exported, and the train/val/test split is by person. The drawn demo faces are never exported.
+
+```bash
+# 1. press export on /bn/label  ->  .dataset/export.json
+python -m acne.prepare_bd                      # -> ml/data_bd (rebuilt each time, so withdrawn photos disappear)
+ACNE_DATA=data_bd python -m acne.train --init runs/acne/best.pt --lr 1e-4 --epochs 15 --out runs/acne_bd
+ACNE_DATA=data_bd python -m acne.eval --ckpt runs/acne/best.pt    --split test    # the current model, for comparison
+ACNE_DATA=data_bd python -m acne.eval --ckpt runs/acne_bd/best.pt --split test    # ship only if this is better
+```
+
+**No Bangladeshi model exists yet**: the pipeline was only smoke-tested on generated images. Before trusting a result, check that
+the test split has enough people and covers the skin tones shown on the labelling page. `export_onnx` writes ACNE04 into the model's
+metadata (`trained_on`, `license`): update it for a fine-tuned model. The ACNE04 starting weights remain non-commercial.
+
 ## Wrinkle model (experimental)
 
 The released stage-2 U-Net takes 4 channels: skin-masked RGB plus a **texture map** `T = (1 - I / (1 + G_5(I))) * 255`

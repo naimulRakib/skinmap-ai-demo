@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useCallback, useState } from "react";
+import { restoreLocalState } from "@/lib/restore-local";
 import { repository } from "@/adapters/store/repository";
 import { useAppStore } from "@/store/app-store";
 import { TabBar } from "@/components/layout/TabBar";
 import { DemoBadge } from "@/components/layout/DemoBadge";
 import { PhoneFrame } from "@/components/layout/PhoneFrame";
 import { useDemoStore } from "@/store/demo-store";
+import { AgentRunner } from "@/components/agent/AgentRunner";
 import { DemoDirector } from "@/components/demo-director/DemoDirector";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +54,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
     (async () => {
       if (useAppStore.getState().profile && !(await repository.getRoutinePlan())) {
         await repository.loadPersona(useDemoStore.getState().activePersonaId);
+        await restoreLocalState();
       }
       if (live) setReady(true);
     })();
@@ -84,6 +87,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
         >
           {ready ? children : null}
         </main>
+
+        {ready && <AgentRunner />}
 
         {/* Bottom tab bar — fixed */}
         <TabBar />
