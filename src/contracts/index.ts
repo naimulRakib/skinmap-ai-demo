@@ -6,3 +6,4 @@ export * from "./ai.ts";
 export * from "./clinic.ts";
 export * from "./agent.ts";
 export * from "./labeling.ts";
+export * from "./account.ts";

@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Sparkles, Trash2, Undo2 } from "lucide-react";
+import { StaffGate } from "@/components/account/StaffGate";
 import { CLASS_INFO, LesionCanvas } from "@/components/labeling/LesionCanvas";
 import { DIVISION_BN } from "@/content/bn/divisions";
 import { LESION_CLASSES, type LabelInput, type LabelingStats, type Lesion, type LesionClass, type SampleStatus, type SampleView } from "@/contracts";
 import { matchLesions } from "@/core/labeling/agreement";
+import { readiness, type Gap } from "@/core/labeling/readiness";
 import { cn } from "@/lib/utils";
 
 const bn = (n: number) => n.toLocaleString("bn-BD");
@@ -16,6 +18,10 @@ const TONE = ["#f4d9c0", "#e8c19a", "#cf9b6c", "#a8734a", "#7a4c2e", "#4a2e1e"];
 interface Data { expert: string; samples: SampleView[]; stats: LabelingStats }
 
 export default function LabelPage() {
+  return <StaffGate lang="bn" roles={["expert", "admin"]} role="expert"><Labelling /></StaffGate>;
+}
+
+function Labelling() {
   const [data, setData] = useState<Data | null>(null);
   const [auth, setAuth] = useState<"loading" | "out" | "in" | "error">("loading");
   const [current, setCurrent] = useState<string | null>(null);
@@ -37,7 +43,7 @@ export default function LabelPage() {
 
   if (auth === "loading") return <p className="py-20 text-center text-slate-500">লোড হচ্ছে…</p>;
   if (auth === "error") return <p className="py-20 text-center text-coral-dark">সার্ভারে সমস্যা হয়েছে। পাতাটি আবার লোড করুন।</p>;
-  if (auth === "out" || !data) return <Login onDone={() => void load()} />;
+  if (auth === "out" || !data) return <p className="py-20 text-center text-coral-dark">আপনার প্রবেশের সময় শেষ। পাতাটি আবার লোড করুন।</p>;
 
   // disputed first, then second opinions, then new; finished ones are not offered
   const rank: Record<SampleStatus, number> = { disputed: 0, needs_second: 1, needs_first: 2, ready: 3, rejected: 3 };
@@ -67,28 +73,6 @@ export default function LabelPage() {
   );
 }
 
-function Login({ onDone }: { onDone: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const res = await fetch("/api/labeling/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: f.get("name"), code: f.get("code") }) }).catch(() => null);
-    if (res?.ok) return onDone();
-    setError(res?.status === 429 ? "অনেকবার চেষ্টা হয়েছে। দশ মিনিট পর আবার চেষ্টা করুন।" : res?.status === 401 ? "কোডটি ঠিক নয়।" : "প্রবেশ করা যায়নি। নাম ও কোড দেখে আবার চেষ্টা করুন।");
-  };
-  const input = "mt-1 block min-h-12 w-full rounded-xl border border-surface-200 px-3 text-navy-950";
-  return (
-    <form onSubmit={submit} className="mx-auto mt-16 max-w-sm space-y-4 rounded-3xl border border-surface-200 bg-white p-6">
-      <h1 className="font-display text-xl font-bold">বিশেষজ্ঞ প্রবেশ</h1>
-      <label className="block text-sm text-slate-600">আপনার নাম<input name="name" required minLength={2} maxLength={40} className={input} /></label>
-      <label className="block text-sm text-slate-600">প্রবেশ কোড<input name="code" type="password" required autoComplete="current-password" className={input} /></label>
-      {error && <p role="alert" className="text-sm text-coral-dark">{error}</p>}
-      <button className="w-full rounded-xl bg-teal-600 font-semibold text-white">প্রবেশ করুন</button>
-      <p className="text-xs leading-relaxed text-slate-500">কোডটি সার্ভারের <code>.dataset/access-code.txt</code> ফাইলে আছে, অথবা <code>LABEL_ACCESS_CODE</code> দিয়ে ঠিক করা যায়। প্রতিবার একই নাম লিখুন, নাম দিয়েই আপনার লেবেল চেনা হয়।</p>
-    </form>
-  );
-}
-
 function Stats({ stats }: { stats: LabelingStats }) {
   const [msg, setMsg] = useState<string | null>(null);
   const runExport = async () => {
@@ -105,9 +89,30 @@ function Stats({ stats }: { stats: LabelingStats }) {
       <div className="mt-1 grid grid-cols-6 gap-1 text-center text-xs">
         {stats.byFitzpatrick.map((n, i) => <div key={i}><span className="block h-4 rounded" style={{ background: TONE[i] }} />{bn(n)}</div>)}
       </div>
+      <Goals stats={stats} />
       <button onClick={() => void runExport()} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-surface-100 text-sm font-medium"><Download size={16} aria-hidden /> ট্রেনিং ডেটা এক্সপোর্ট</button>
       {msg && <p role="status" className="mt-2 text-xs leading-relaxed text-slate-600">{msg}</p>}
     </section>
+  );
+}
+
+const GOAL: Record<Gap["key"], string> = { train: "শেখানোর জন্য", val: "যাচাইয়ের জন্য", test: "শেষ পরীক্ষার জন্য", tone: "ত্বকের রঙ" };
+
+/** People still needed before a first model may be trained and judged. */
+function Goals({ stats }: { stats: LabelingStats }) {
+  const { ready, goals } = readiness(stats.readyPeople);
+  return (
+    <div className="mt-4 border-t border-surface-200 pt-3" data-testid="training-goals">
+      <h3 className="text-xs font-semibold">{ready ? "মডেল শেখানোর মতো তথ্য হয়েছে" : "মডেল শেখাতে আরও মানুষ দরকার"}</h3>
+      <ul className="mt-2 space-y-2 text-xs text-slate-600">
+        {goals.map((g) => (
+          <li key={g.key + (g.tone ?? "")}>
+            <span className="flex justify-between"><span>{GOAL[g.key]}{g.tone && ` ${bn(g.tone)}`}</span><span>{bn(g.have)}/{bn(g.need)} জন</span></span>
+            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-100"><span className={cn("block h-full rounded-full", g.have >= g.need ? "bg-teal-600" : "bg-amber")} style={{ width: `${Math.min(100, (g.have / g.need) * 100)}%` }} /></span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

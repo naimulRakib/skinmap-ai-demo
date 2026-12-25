@@ -25,6 +25,7 @@ done
 node scripts/setup-mediapipe.mjs >/dev/null || die "could not prepare the MediaPipe face model"
 
 # urgent-review events go to the SkinMap n8n (npm run automation); harmless when it is not running
+export SKINMAP_DEMO="${SKINMAP_DEMO-true}" # personas, demo portal logins, free premium unlock
 export N8N_WEBHOOK_URL="${N8N_WEBHOOK_URL-http://localhost:5679/webhook/skinmap-review}"
 
 # ── services ─────────────────────────────────────────────────────────────────
@@ -59,6 +60,6 @@ echo
 say "READY  →  open http://localhost:3000/bn  in Chrome (camera needs localhost/https; Bluetooth needs Chrome, not iPhone)"
 echo "  vision models: $models"
 echo "  doctor portal: http://localhost:3000/bn/doctor   ·   API: curl -H \"x-api-key: ${CLINIC_API_KEY:-demo-clinic-key}\" http://localhost:3000/api/v1/stats"
-echo "  expert labelling: http://localhost:3000/bn/label   ·   code: LABEL_ACCESS_CODE, or .dataset/access-code.txt after the first login attempt"
+echo "  expert labelling: http://localhost:3000/bn/label   ·   demo button, or an expert account approved by an admin"
 echo "  press D in the app for the Demo Director · logs in $LOGS · Ctrl-C to stop"
 wait

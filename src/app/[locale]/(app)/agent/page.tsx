@@ -11,8 +11,9 @@ import type { AgentPrefs, CoachAction, CoachResponse } from "@/contracts";
 import type { AgentTask } from "@/core/agent/schedule";
 import { bnTime, toHHMM, toMin } from "@/core/agent/time";
 import { useAgent } from "@/hooks/useAgent";
-import { enableNotifications, notify, notifyState } from "@/lib/notify";
+import { enableNotifications, notify, notifyState, subscribePush, unsubscribePush } from "@/lib/notify";
 import { MAX_CUSTOM, useAgentStore } from "@/store/agent-store";
+import { useSession } from "@/store/session-store";
 import { useDemoStore } from "@/store/demo-store";
 
 // store actions never change
@@ -38,6 +39,7 @@ export default function AgentPage() {
   const router = useRouter();
   const notifications = useAgentStore((s) => s.notifications);
   const forceOffline = useDemoStore((s) => s.isForceOffline);
+  const me = useSession((s) => s.me);
   const [turn, setTurn] = useState<Turn | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,10 +81,12 @@ export default function AgentPage() {
   };
 
   const toggleNotifications = async () => {
-    if (notifications) return setNotifications(false);
+    if (notifications) { void unsubscribePush(); return setNotifications(false); }
     const s = await enableNotifications();
     setNotifications(s === "granted");
-    setNotice(s === "granted" ? null : s === "denied" ? "ব্রাউজারের সেটিংসে নোটিফিকেশন বন্ধ করা আছে। সেখান থেকে চালু করুন।" : "এই ব্রাউজারে নোটিফিকেশন চলে না। অ্যাপের ভেতরের রিমাইন্ডার চলবে।");
+    const own = s === "granted" && me?.user?.role === "user" && me.vapidKey;
+    const background = own ? await subscribePush(own) : false;
+    setNotice(s === "granted" ? (background ? "চালু হয়েছে। অ্যাপ বন্ধ থাকলেও রিমাইন্ডার আসবে।" : own ? "এখানে শুধু অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে। আইফোনে আগে অ্যাপটি হোম স্ক্রিনে যোগ করুন।" : "অ্যাপ খোলা থাকলে রিমাইন্ডার আসবে। বন্ধ থাকলেও পেতে অ্যাকাউন্টে প্রবেশ করুন।") : s === "denied" ? "ব্রাউজারের সেটিংসে নোটিফিকেশন বন্ধ করা আছে। সেখান থেকে চালু করুন।" : "এই ব্রাউজারে নোটিফিকেশন চলে না। অ্যাপের ভেতরের রিমাইন্ডার চলবে।");
     if (s === "granted") void notify("রিমাইন্ডার চালু হয়েছে", "সময় হলে এভাবেই মনে করিয়ে দেব।", "skinmap-test");
   };
 

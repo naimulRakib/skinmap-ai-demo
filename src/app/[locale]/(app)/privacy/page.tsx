@@ -1,42 +1,36 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "@/store/session-store";
 import { useTranslations } from "next-intl";
-import { Download, Trash2, Shield, Info } from "lucide-react";
+import { Download, Trash2, Shield } from "lucide-react";
 import { PhotoConsents } from "@/components/scan/PhotoConsents";
-import { useAgentStore } from "@/store/agent-store";
-import { useRoutineLog } from "@/store/routine-log-store";
-import { useSensorStore } from "@/store/sensor-store";
-import { useVisionStore } from "@/store/vision-store";
-import { repository } from "@/adapters/store/repository";
+import { clearAllLocal, exportLocal, stopSharing } from "@/lib/clear-local";
 
 export default function PrivacyPage() {
   const t = useTranslations("privacy");
-  const [sessionId, setSessionId] = useState("");
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSessionId(Math.random().toString(36).substring(7).toUpperCase());
-  }, []);
+  const router = useRouter();
+  const signedIn = useSession((s) => s.me?.user?.role === "user");
 
   const handleExport = async () => {
-    const data = await repository.exportAllData();
+    const data = await exportLocal();
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "skinmap-demo-data.json";
+    a.download = "skinmap-data.json";
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const handleDelete = async () => {
-    if (confirm("আপনি কি নিশ্চিত? সব ডেমো ডেটা মুছে যাবে।")) {
-      await repository.resetAllData();
-      useAgentStore.getState().reset();
-      useRoutineLog.getState().clear();
-      useSensorStore.getState().clear();
-      useVisionStore.getState().clear();
+    if (signedIn) return router.push("/bn/account#delete"); // the server copy goes with the account
+    if (confirm("আপনি কি নিশ্চিত? এই ডিভাইসের সব তথ্য মুছে যাবে।")) {
+      if (!(await stopSharing())) {
+        alert("ডাক্তারের সাথে শেয়ার করা কপি মোছা যায়নি, তাই কিছুই মোছা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
+        return;
+      }
+      await clearAllLocal();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/bn/onboarding";
     }
@@ -61,7 +55,7 @@ export default function PrivacyPage() {
             কোন তথ্য কোথায় যায়
           </h3>
           <p className="text-teal-800/80 text-sm leading-relaxed">
-            আপনার রুটিন, চেক-ইন ও মাপ এই ডিভাইসে থাকে। এআই সহকারীকে প্রশ্ন করলে প্রশ্ন ও মাপের সংখ্যা Anthropic-এ যায়। মুখের ছবি বাইরে যায় শুধু আপনি আলাদা করে সম্মতি দিলে।
+            আপনার রুটিন, চেক-ইন ও মাপ এই ডিভাইসে থাকে। অ্যাকাউন্টে প্রবেশ করলে তার একটি কপি এই অ্যাপের সার্ভারেও থাকে। ডাক্তারের সাথে শেয়ার করলে শুধু সংখ্যা ও মন্তব্য ক্লিনিকে যায়। এআই সহকারীকে প্রশ্ন করলে প্রশ্ন ও মাপের সংখ্যা Anthropic-এ যায়। মুখের ছবি বাইরে যায় শুধু আপনি আলাদা করে সম্মতি দিলে।
           </p>
         </div>
       </div>
@@ -88,13 +82,13 @@ export default function PrivacyPage() {
         </div>
 
         {/* Delete Data */}
-        <div className="bg-white rounded-2xl shadow-card p-5 border border-coral-DEFAULT/20">
+        <div className="bg-white rounded-2xl shadow-card p-5 border border-coral/20">
           <div className="flex items-start justify-between mb-4">
             <div>
               <h3 className="font-semibold text-coral-700">{t("delete.title")}</h3>
               <p className="text-navy-400 text-sm mt-1">{t("delete.description")}</p>
             </div>
-            <div className="w-10 h-10 rounded-full bg-coral-50 flex items-center justify-center text-coral-DEFAULT">
+            <div className="w-10 h-10 rounded-full bg-coral-50 flex items-center justify-center text-coral">
               <Trash2 size={20} />
             </div>
           </div>
@@ -107,9 +101,6 @@ export default function PrivacyPage() {
         </div>
       </div>
 
-      <p className="mt-8 text-center text-navy-300 text-xs flex items-center justify-center gap-1">
-        <Info size={14} /> ডেমো সেশন আইডি: {sessionId}
-      </p>
     </div>
   );
 }

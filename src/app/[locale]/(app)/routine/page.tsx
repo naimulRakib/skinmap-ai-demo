@@ -38,8 +38,10 @@ function Ring({ pct }: { pct: number }) {
   );
 }
 
-function StepCard({ step, index, last, done, onToggle, skin }: {
+function StepCard({ step, index, last, done, onToggle, skin, reviewed }: {
   step: RoutineStep; index: number; last: boolean; done: boolean; onToggle: () => void; skin: SkinState | null;
+  /** product ids approved by dermatologists; null = not known (offline) */
+  reviewed: string[] | null;
 }) {
   const [open, setOpen] = useState(false);
   const b = getBlock(step.blockId);
@@ -64,7 +66,8 @@ function StepCard({ step, index, last, done, onToggle, skin }: {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className={cn("font-semibold text-navy-900", done && "line-through decoration-teal-500")}>{step.nameBn}</h3>
-              {b && <span className="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] text-navy-500">{b.categoryBn}</span>}
+              {b && <span className="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] text-slate-600">{b.categoryBn}</span>}
+              {b && reviewed && <span className={cn("rounded-full px-2 py-0.5 text-[10px]", reviewed.includes(b.id) ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-900")}>{reviewed.includes(b.id) ? "বিশেষজ্ঞ যাচাই করেছেন" : "খসড়া, যাচাই বাকি"}</span>}
               {byDoctor && <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-semibold text-white"><Stethoscope size={10} aria-hidden /> ডাক্তারের পরামর্শে</span>}
             </div>
             <p className="mt-1 text-sm leading-relaxed text-navy-500">{b?.whyBn ?? step.whyBn}</p>
@@ -109,6 +112,10 @@ export default function RoutinePage() {
   const [routine, setRoutine] = useState<RoutinePlan | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   const [skin, setSkin] = useState<SkinState | null>(null);
+  const [reviewed, setReviewed] = useState<string[] | null>(null);
+  useEffect(() => {
+    fetch("/api/content/status").then((r) => (r.ok ? r.json() : null)).then((d) => d && setReviewed(d.reviewedBlocks), () => undefined);
+  }, []);
   const [period, setPeriod] = useState<"morning" | "evening">(() => defaultPeriod(clock.now()));
   const [today] = useState(() => localDay(clock.today()));
 
@@ -164,7 +171,7 @@ export default function RoutinePage() {
 
   return (
     <div className="p-6 pb-28">
-      <header className="mb-5 flex items-center justify-between gap-3">
+      <header className="mb-5 mt-6 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs text-navy-400">{clock.now().toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" })}</p>
           <h1 className="font-display text-2xl font-bold text-navy-900">আজকের রুটিন</h1>
@@ -207,7 +214,7 @@ export default function RoutinePage() {
 
       <ol aria-label={period === "morning" ? "সকালের ধাপ" : "রাতের ধাপ"}>
         {steps.map((s, i) => (
-          <StepCard key={s.id} step={s} index={i} last={i === steps.length - 1} done={todayIds.has(s.id)} onToggle={() => onToggle(s.id)} skin={skin} />
+          <StepCard key={s.id} step={s} index={i} last={i === steps.length - 1} done={todayIds.has(s.id)} onToggle={() => onToggle(s.id)} skin={skin} reviewed={reviewed} />
         ))}
       </ol>
       {steps.length === 0 && <p className="py-10 text-center text-sm text-navy-400">এই বেলার জন্য কোনো ধাপ নেই।</p>}

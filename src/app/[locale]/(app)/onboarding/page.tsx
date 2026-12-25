@@ -1,41 +1,50 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ProfileForm } from "@/components/account/ProfileForm";
+import { clearDailyLogs } from "@/lib/clear-local";
+import { profileFromDraft, type ProfileDraft } from "@/lib/profile-options";
+import { repository } from "@/adapters/store/repository";
+import { useAppStore } from "@/store/app-store";
+import { useDemoStore } from "@/store/demo-store";
+import { useSession } from "@/store/session-store";
 import { StartButton } from "./StartButton";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("onboarding");
-  return { title: t("title") };
-}
-
 export default function OnboardingPage() {
+  const router = useRouter();
+  const me = useSession((s) => s.me);
+  const [form, setForm] = useState(false);
+  const signedIn = me?.user?.role === "user";
+
+  const save = async (d: ProfileDraft) => {
+    useDemoStore.getState().resetDemo(); // no demo day offset on real data
+    if (useAppStore.getState().profile?.isSynthetic) clearDailyLogs();
+    const profile = profileFromDraft(d, null), now = new Date();
+    useAppStore.setState({ profile, isOnboarded: true, hasImageConsent: false, consent: { id: `consent-${profile.id}`, profileId: profile.id, coreUse: true, imageAnalysis: false, expertShare: false, updatedAt: now } });
+    await repository.loadOwn(profile);
+    router.push("/bn/home");
+  };
+
+  if (form || signedIn) return (
+    <div className="p-6 pt-10">
+      <h1 className="font-display text-2xl font-bold text-navy-950">আপনার ত্বক সম্পর্কে বলুন</h1>
+      <p className="mb-6 mt-1 text-sm text-slate-600">এই উত্তরগুলো থেকে আপনার প্রথম রুটিন তৈরি হবে। পরে বদলানো যাবে।</p>
+      <ProfileForm submitLabel="আমার রুটিন তৈরি করুন" onSubmit={save} />
+    </div>
+  );
   return (
-    <div className="min-h-screen navy-hero flex flex-col items-center justify-center p-6 text-center">
-      {/* Logo / App Name */}
-      <div className="mb-8">
-        <div className="w-20 h-20 rounded-[28px] bg-linear-to-br from-teal-400 to-teal-600 flex items-center justify-center mx-auto mb-4 shadow-teal">
-          <span className="text-3xl">🌿</span>
-        </div>
-        <h1 className="text-3xl font-display font-bold text-white mb-2">
-          স্কিনম্যাপ এআই
-        </h1>
-        <p className="text-teal-300 text-base">
-          আপনার ত্বক বদলায়। আপনার যত্নও শিখুক।
-        </p>
+    <div className="navy-hero flex min-h-screen flex-col items-center justify-center p-6 text-center">
+      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[28px] bg-linear-to-br from-teal-400 to-teal-600 shadow-teal"><span className="text-3xl">🌿</span></div>
+      <h1 className="mb-2 font-display text-3xl font-bold text-white">স্কিনম্যাপ এআই</h1>
+      <p className="mb-10 text-base text-teal-300">আপনার ত্বক বদলায়। আপনার যত্নও শিখুক।</p>
+      <div className="w-full max-w-xs space-y-3">
+        <button id="onboarding-own" onClick={() => setForm(true)} className="block w-full rounded-chip bg-teal-600 px-8 py-4 font-semibold text-white shadow-teal">শুরু করুন</button>
+        <Link href="/bn/login" className="flex items-center justify-center rounded-chip border border-white/40 font-medium text-white">অ্যাকাউন্ট আছে? প্রবেশ করুন</Link>
+        {me?.demo && <StartButton />}
       </div>
-
-      {/* Demo note */}
-      <div className="bg-amber-DEFAULT/10 border border-amber-DEFAULT/20 rounded-2xl p-4 mb-8 max-w-xs text-left">
-        <p className="text-white/90 font-medium text-sm leading-relaxed">
-          🔔 এটি একটি ডেমো প্রোটোটাইপ। সব ডেটা সিন্থেটিক ও আপনার ডিভাইসে সংরক্ষিত।
-        </p>
-      </div>
-
-      {/* CTA */}
-      <StartButton />
-
-      <p className="mt-6 text-white/30 text-xs text-center max-w-xs">
-        এটি সাধারণ যত্নের পরামর্শ, চিকিৎসা নির্ণয় নয়।
-      </p>
+      <p className="mt-6 max-w-xs text-center text-xs text-white/70">এটি সাধারণ যত্নের পরামর্শ, চিকিৎসা নির্ণয় নয়।</p>
     </div>
   );
 }

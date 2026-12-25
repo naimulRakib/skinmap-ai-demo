@@ -1,6 +1,7 @@
 import { VisionResultSchema } from "@/contracts";
 import { CLOUD_PHOTO_CONSENT } from "@/lib/constants";
-import { getLimiter, getPhotoAi } from "@/server/ai";
+import { getPhotoAi } from "@/server/ai";
+import { admitAi } from "@/server/ai/route-helpers";
 
 export const runtime = "nodejs";
 
@@ -9,8 +10,8 @@ const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 /** POST multipart {image: JPEG, vision: JSON, consent}. Sends the photo to Claude; refuses without the explicit consent marker. */
 export async function POST(req: Request) {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES + 300_000) return Response.json({ error: "too_large" }, { status: 413 });
-  const key = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (!getLimiter().take(key)) return Response.json({ error: "rate_limited" }, { status: 429 });
+  const denied = admitAi(req);
+  if (denied) return denied;
 
   const form = await req.formData().catch(() => null);
   const image = form?.get("image"), visionRaw = form?.get("vision");

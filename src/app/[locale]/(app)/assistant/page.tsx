@@ -99,7 +99,7 @@ export default function AssistantPage() {
         ) : (
           <div className="flex gap-2 overflow-x-auto scroll-no-bar" aria-label={t("statusTitle")}>
             {chips.map(([k, m]) => (
-              <span key={k} className={`whitespace-nowrap rounded-chip px-3 py-1 text-[11px] font-medium ${LEVEL_STYLE[m.level]}`}>
+              <span key={k} className={`shrink-0 whitespace-nowrap rounded-chip px-3 py-1 text-[11px] font-medium ${LEVEL_STYLE[m.level]}`}>
                 {t(`metrics.${k}`)} · {tr(`sensor.levels.${m.level}`)}
                 <span className="opacity-60"> ({t(`sources.${m.source}`)})</span>
               </span>
@@ -152,7 +152,7 @@ export default function AssistantPage() {
         <div className="px-6 pb-2 flex gap-2 overflow-x-auto scroll-no-bar shrink-0">
           <button
             onClick={explain}
-            className="min-h-12 whitespace-nowrap px-4 py-2 bg-teal text-white rounded-full text-xs font-semibold"
+            className="min-h-12 shrink-0 whitespace-nowrap px-4 py-2 bg-teal-600 text-white rounded-full text-xs font-semibold"
           >
             <FileText size={12} className="inline mr-1" />
             {t("explainCta")}
@@ -161,7 +161,7 @@ export default function AssistantPage() {
             <button
               key={q}
               onClick={() => send(q)}
-              className="min-h-12 whitespace-nowrap px-4 py-2 bg-white border border-surface-200 rounded-full text-xs font-medium text-navy-600 hover:border-teal-300 transition-colors"
+              className="min-h-12 shrink-0 whitespace-nowrap px-4 py-2 bg-white border border-surface-200 rounded-full text-xs font-medium text-navy-600 hover:border-teal-300 transition-colors"
             >
               <MessageCircleQuestion size={12} className="inline mr-1 opacity-50" />
               {q}
@@ -185,7 +185,7 @@ export default function AssistantPage() {
           <button
             onClick={() => send(input)}
             disabled={!input.trim() || busy}
-            aria-label="send"
+            aria-label="পাঠান"
             className="w-12 h-12 rounded-full bg-teal-500 text-white flex items-center justify-center disabled:opacity-50 shrink-0"
           >
             <Send size={18} className="ml-1" />

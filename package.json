@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbo",
+    "dev": "SKINMAP_DEMO=true next dev --turbo",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src e2e",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "contracts:export": "node scripts/export-schemas.mts",
     "setup:vision": "node scripts/setup-mediapipe.mjs",
     "predev": "node scripts/setup-mediapipe.mjs",
@@ -17,7 +18,9 @@
     "firmware:test": "make -C firmware/esp32-probe test",
     "demo": "bash scripts/demo.sh",
     "automation": "bash scripts/automation.sh",
-    "demo:reset": "rm -rf .demo-data && echo 'clinic data reset (synthetic cohort regenerates on next request)'"
+    "demo:reset": "rm -rf .demo-data && echo 'clinic data reset (synthetic cohort regenerates on next request)'",
+    "admin:create": "node scripts/create-admin.mts",
+    "ai:check": "vitest run --config vitest.ai.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -31,6 +34,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tailwind-merge": "^3.7.0",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
@@ -40,10 +44,11 @@
     "@tailwindcss/turbopack": "^4",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-bluetooth": "^0.0.22",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^6.1.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
@@ -52,5 +57,8 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

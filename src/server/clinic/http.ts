@@ -1,25 +1,64 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { z } from "zod";
 import { getBlock } from "@/core/routine/builder";
 import type { Patient } from "@/contracts";
+import { demoMode, sameOrigin, sessionUser } from "@/server/account/session";
 import { createRateLimiter } from "@/server/ai/ratelimit";
+import { clinic } from "./store";
 
 export const DISCLAIMER =
   "SkinMap demo API. Patients marked synthetic are generated; live patients shared a consented snapshot (numbers only, no photos). Wellness indicators, not a diagnosis.";
 
-export const apiKey = () => process.env.CLINIC_API_KEY || "demo-clinic-key";
+const DEMO_KEY = "demo-clinic-key";
+/** Without a key of its own the clinic API has the well-known demo key, which only works in demo mode. */
+export const apiKey = () => process.env.CLINIC_API_KEY || (demoMode() ? DEMO_KEY : null);
+/** A key you chose yourself opens real records; the published demo key never does. */
+export const keyViewer = (): Viewer => ({ real: !!process.env.CLINIC_API_KEY && process.env.CLINIC_API_KEY !== DEMO_KEY, name: null });
+export function validKey(given: string | null | undefined): boolean {
+  const real = apiKey();
+  const h = (v: string) => createHash("sha256").update(v).digest();
+  return !!real && !!given && timingSafeEqual(h(given), h(real));
+}
 
 export function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
 }
 
-/**
- * Demo-grade auth: external clients send `x-api-key`; the doctor portal and the patient app (same origin, in the
- * browser) are allowed through on the browser's `Sec-Fetch-Site: same-origin` header. Not production security.
- */
-export function authorize(req: Request): Response | null {
-  if (req.headers.get("x-api-key") === apiKey()) return null;
-  if (req.headers.get("sec-fetch-site") === "same-origin") return null;
-  return json({ error: "unauthorized", hint: "send the header x-api-key (see /bn/doctor/api)" }, 401);
+export interface Viewer {
+  /** may see real people who shared. False = demo account or demo key: synthetic patients and demo personas only */
+  real: boolean;
+  name: string | null;
+}
+
+/** Clinic staff: a signed-in doctor or admin in the portal, or a program with the clinic API key. */
+export function staff(req: Request): Viewer | Response {
+  if (validKey(req.headers.get("x-api-key"))) return keyViewer();
+  const u = sessionUser(req);
+  if (!u) return json({ error: "unauthorized", hint: "sign in as a doctor, or send the header x-api-key (see /bn/doctor/api)" }, 401);
+  if (u.role !== "doctor" && u.role !== "admin") return json({ error: "forbidden" }, 403);
+  if (req.method !== "GET" && !sameOrigin(req)) return json({ error: "forbidden" }, 403);
+  return { real: !u.demo, name: u.name };
+}
+export const canSee = (v: Viewer, p: Patient) => v.real || p.synthetic || !!p.demo;
+
+/** The patients and consultations this viewer may see. */
+export async function visible(v: Viewer) {
+  const patients = (await clinic.patients()).filter((p) => canSee(v, p));
+  const ids = new Set(patients.map((p) => p.id));
+  return { patients, consultations: (await clinic.consultations()).filter((c) => ids.has(c.patientId)) };
+}
+export async function visiblePatient(v: Viewer, id: string): Promise<Patient | null> {
+  const p = await clinic.patient(id);
+  return p && canSee(v, p) ? p : null;
+}
+
+/** The patient app reading or accepting its own advice: the owner, or in demo mode a demo persona's record. */
+export async function mayActAsPatient(req: Request, patientId: string): Promise<boolean> {
+  if (validKey(req.headers.get("x-api-key"))) return !!(await visiblePatient(keyViewer(), patientId));
+  if (!sameOrigin(req)) return false;
+  const u = sessionUser(req);
+  if (u && (await clinic.isOwner(patientId, u.id))) return true;
+  return demoMode() && !!(await clinic.patient(patientId))?.demo;
 }
 
 const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });

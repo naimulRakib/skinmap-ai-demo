@@ -10,6 +10,7 @@ import {
   BarChart2,
   MoreHorizontal,
 } from "lucide-react";
+import { useAppStore } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 
 interface TabItem {
@@ -30,6 +31,9 @@ const TABS: TabItem[] = [
 export function TabBar() {
   const t = useTranslations();
   const pathname = usePathname();
+  const hasProfile = useAppStore((s) => s.profile !== null);
+
+  if (!hasProfile || pathname.endsWith("/onboarding")) return null; // no profile yet: the other pages would have nothing to show
 
   return (
     <nav
@@ -58,7 +62,7 @@ export function TabBar() {
                 "rounded-xl px-3 py-2 transition-all duration-200",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500",
                 isActive
-                  ? "text-teal-DEFAULT"
+                  ? "text-teal"
                   : "text-navy-300 hover:text-navy-700"
               )}
             >
@@ -73,7 +77,7 @@ export function TabBar() {
                   strokeWidth={isActive ? 2.5 : 1.8}
                   className={cn(
                     "transition-all duration-200",
-                    isActive ? "text-teal-DEFAULT" : "text-navy-400"
+                    isActive ? "text-teal" : "text-navy-400"
                   )}
                 />
               </div>

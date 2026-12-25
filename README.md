@@ -5,7 +5,7 @@
 
 **SkinMap AI** is an intelligent, privacy-first skincare companion app designed for the Bengali-speaking demographic. It tracks your skin's progress over time, manages your routines, and provides smart insights based on daily check-ins and facial scans.
 
-> **⚠️ Note to Investors & Reviewers:** This repository contains the interactive **Demo Prototype**. It includes a "Demo Mode" that injects synthetic data (scans, routines, check-ins) to showcase the full app experience without requiring real user data over time. All data is processed and stored locally on the device.
+> **⚠️ Note to Investors & Reviewers:** This repository contains the interactive **Demo Prototype**. Demo mode (`SKINMAP_DEMO=true`, set by `npm run dev` and `npm run demo`) adds synthetic personas and a demo doctor. Without it, only real accounts exist.
 
 ---
 
@@ -37,7 +37,7 @@
 ## 🚀 Getting Started
 
 ### Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) installed (v18.17+ recommended).
+Make sure you have [Node.js](https://nodejs.org/) installed (22.18 or newer; accounts use its built-in SQLite).
 
 ### Installation
 
@@ -66,6 +66,29 @@ Make sure you have [Node.js](https://nodejs.org/) installed (v18.17+ recommended
 `npm run demo` starts the app, the vision service and the probe simulator together. Full instructions, the presenter
 script and a pre-meeting checklist are in **[DEMO.md](DEMO.md)**. The app-only path above (`npm run dev`) still works,
 but without the vision service scans fall back to a labelled cached result, and the sensor page needs the simulator.
+
+---
+
+## 🔐 Running it for real users
+
+`npm run build && npm start`, without `SKINMAP_DEMO`. Settings go in `.env.local` (see [`.env.example`](.env.example)).
+
+1. **Host:** HTTPS, a disk that survives restarts, and exactly one server process. Accounts, saved skin data, reminders and payments live in one SQLite file in `.data/`, so serverless hosting does not work. Back up `.data/` and `.dataset/`.
+2. **First admin:** open the app once, then `npm run admin:create -- you@example.com "Your name"`. It prints a password once.
+3. **Doctors and labelling experts** apply at `/bn/doctor` and `/bn/label`. The admin checks the BMDC number and approves at `/bn/admin`. Any approved doctor can see every patient who chose to share.
+4. **Medical review:** two approved doctors must approve each rule and product text at `/bn/doctor/review`. Until then the app calls them drafts. Changing a text or threshold reopens it.
+5. **Claude:** `ant auth login` plus `ANTHROPIC_USE_PROFILE=true`, or set `ANTHROPIC_API_KEY` (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). Then `npm run ai:check` asks 20 real questions (this costs money) and writes the answers to `.ai-report/report.md` for a person to read.
+6. **bKash:** merchant credentials for Tokenized Checkout v2. Without them the premium page says payment is not open yet.
+7. **Reminders with the app closed** need an account and HTTPS. On an iPhone the user must first add the app to the home screen.
+
+Emails and phone numbers are not verified, and a forgotten password is reset by the admin.
+
+## ✅ Tests
+
+```bash
+npm test            # unit and API tests
+npm run build && npm run e2e   # browser tests on their own ports and a throw-away database
+```
 
 ---
 

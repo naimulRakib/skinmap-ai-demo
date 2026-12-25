@@ -31,16 +31,16 @@ export default function ApiPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Doctor API</h1>
-        <p className="text-sm text-[#666666]">JSON over HTTP for clinics, EHRs and research tools. Demo data; authentication is a shared demo key.</p>
+        <p className="text-sm text-[#666666]">JSON over HTTP for clinics, EHRs and research tools. Programs use an API key; people sign in to the portal.</p>
       </div>
 
       <section className="rounded-2xl bg-white p-5 ring-1 ring-black/10">
         <h2 className="mb-2 text-sm font-semibold">Authentication</h2>
-        <p className="text-sm">Send the header <code className="rounded bg-[#f0f0f0] px-1">x-api-key</code>. Demo key: <code className="rounded bg-[#f0f0f0] px-1">demo-clinic-key</code> (set <code>CLINIC_API_KEY</code> to change it).</p>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-[#111827] p-4 text-xs text-[#e5e7eb]">{`curl -H "x-api-key: demo-clinic-key" ${origin}/api/v1/stats
-curl -H "x-api-key: demo-clinic-key" "${origin}/api/v1/patients?status=CORAL_REFER"
-curl -H "x-api-key: demo-clinic-key" ${origin}/api/v1/patients/p-nusrat/timeline?days=14
-curl -X POST -H "x-api-key: demo-clinic-key" ${origin}/api/v1/patients/p-nusrat/ai-brief`}</pre>
+        <p className="text-sm">Send the header <code className="rounded bg-[#f0f0f0] px-1">x-api-key</code>. Set your own key with <code>CLINIC_API_KEY</code>. In demo mode the key <code className="rounded bg-[#f0f0f0] px-1">demo-clinic-key</code> also works, for demo data only.</p>
+        <pre className="mt-3 overflow-x-auto rounded-xl bg-[#111827] p-4 text-xs text-[#e5e7eb]">{`curl -H "x-api-key: $CLINIC_API_KEY" ${origin}/api/v1/stats
+curl -H "x-api-key: $CLINIC_API_KEY" "${origin}/api/v1/patients?status=CORAL_REFER"
+curl -H "x-api-key: $CLINIC_API_KEY" ${origin}/api/v1/patients/p-nusrat/timeline?days=14
+curl -X POST -H "x-api-key: $CLINIC_API_KEY" ${origin}/api/v1/patients/p-nusrat/ai-brief`}</pre>
       </section>
 
       <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-black/10">

@@ -5,12 +5,15 @@ import { useTranslations } from "next-intl";
 import { repository } from "@/adapters/store/repository";
 import type { Scan, ScanObservation } from "@/db/schema";
 import { ArrowLeftRight, CheckCircle2 } from "lucide-react";
+import { ScanComparison } from "@/components/scan/ScanComparison";
+import { useVisionStore } from "@/store/vision-store";
 import { formatBnDate } from "@/lib/format-bn";
 
 export default function ProgressPage() {
   const t = useTranslations("progress");
   const tz = useTranslations("sensor.zones");
   const [scans, setScans] = useState<{ scan: Scan; observation: ScanObservation }[]>([]);
+  const own = useVisionStore((s) => s.results);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,6 +33,8 @@ export default function ProgressPage() {
       </div>
     );
   }
+
+  if (own.length > 0) return <ScanComparison scans={own} />;
 
   if (scans.length === 0) {
     return (
@@ -56,7 +61,7 @@ export default function ProgressPage() {
           {t("title")}
         </h1>
         <p className="text-navy-500 text-sm">
-          আপনার ত্বকের পরিবর্তনের একটি ঝলক।
+          এটি নমুনা তথ্য। নিজের স্ক্যান করলে এখানে আপনার ফলাফল দেখা যাবে।
         </p>
       </header>
 
@@ -70,7 +75,7 @@ export default function ProgressPage() {
           <div className="aspect-3/4 bg-surface-200 rounded-2xl relative overflow-hidden flex items-center justify-center border border-surface-200">
             {previous ? (
               <div className="absolute inset-0 bg-navy-100 flex flex-col items-center justify-center text-navy-300">
-                <span className="text-sm font-medium">ছবি {previous.scan.id.split("-").pop()}</span>
+                <span className="text-sm font-medium">নমুনা ছবি {Number(previous.scan.id.split("-").pop()).toLocaleString("bn-BD")}</span>
               </div>
             ) : (
               <div className="absolute inset-0 bg-surface-100 flex items-center justify-center text-navy-300">
@@ -94,7 +99,7 @@ export default function ProgressPage() {
           </p>
           <div className="aspect-3/4 bg-teal-50 rounded-2xl relative overflow-hidden flex items-center justify-center border-2 border-teal-200">
             <div className="absolute inset-0 flex flex-col items-center justify-center text-teal-700/50">
-               <span className="text-sm font-medium">ছবি {current.scan.id.split("-").pop()}</span>
+               <span className="text-sm font-medium">নমুনা ছবি {Number(current.scan.id.split("-").pop()).toLocaleString("bn-BD")}</span>
             </div>
           </div>
         </div>

@@ -1,13 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useDemoStore } from "@/store/demo-store";
+import { clearDailyLogs } from "@/lib/clear-local";
 import { repository } from "@/adapters/store/repository";
 
 export function StartButton() {
   const router = useRouter();
 
   const handleStart = async () => {
-    // Automatically load Persona A (Demo Data) for investors
+    clearDailyLogs();
+    useDemoStore.getState().setPersona("persona-a"); // otherwise a refresh would bring back the last persona
     await repository.loadPersona("persona-a");
     router.push("/bn/home");
   };
@@ -16,9 +19,9 @@ export function StartButton() {
     <button
       onClick={handleStart}
       id="onboarding-get-started"
-      className="w-full max-w-xs bg-teal-DEFAULT hover:bg-teal-600 text-white font-semibold py-4 px-8 rounded-chip shadow-teal transition-all duration-200 text-center block"
+      className="block w-full text-sm font-medium text-teal-300 underline"
     >
-      শুরু করুন (লোড ডেমো ডেটা)
+      ডেমো দেখুন (নমুনা তথ্য)
     </button>
   );
 }

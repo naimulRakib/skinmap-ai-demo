@@ -39,12 +39,14 @@ export function decide(ctx: DecisionContext): EngineResult {
   }
 
   // Provenance tagging for inputs used
+  // without a check-in nobody has reported anything: "unknown", never the engine's neutral default
+  const reported = <T,>(v: T) => (ctx.checkinCount7d ? v : "unknown" as const);
   const inputsUsed = [
-    { field: "adherence7d", value: ctx.adherence7d, source: "user-reported" as const },
-    { field: "irritationMax7d", value: ctx.irritationMax7d, source: "user-reported" as const },
-    { field: "redFlags", value: ctx.redFlags.join(", "), source: "user-reported" as const },
+    { field: "adherence7d", value: reported(ctx.adherence7d), source: "user-reported" as const },
+    { field: "irritationMax7d", value: reported(ctx.irritationMax7d), source: "user-reported" as const },
+    { field: "redFlags", value: reported(ctx.redFlags.join(", ")), source: "user-reported" as const },
     { field: "scanComparable", value: ctx.scanComparable, source: "image-estimated" as const },
-    { field: "visualTrend", value: ctx.visualTrend, source: "image-estimated" as const },
+    { field: "visualTrend", value: ctx.scanComparable ? ctx.visualTrend : "unknown", source: "image-estimated" as const },
     ...(ctx.skin
       ? [
           { field: "barrierStress", value: ctx.skin.barrierStress, source: "device-measured" as const },

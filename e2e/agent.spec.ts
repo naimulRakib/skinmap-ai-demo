@@ -1,18 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
-import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { approvedStaff, shot, startDemo } from "./helpers";
 
-/**
- * Agent, premium, photo consent and expert labelling. Needs a running app started with LABEL_ACCESS_CODE=testcode and a
- * throw-away SKINMAP_DATASET_DIR; the photo test also needs services/vision.
- */
-const SHOTS = process.env.SHOTS_DIR;
-const shot = async (p: Page, name: string, fullPage = false) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage }); };
-
+/** Agent, demo premium, photo consent and expert labelling. The photo test needs services/vision. */
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-25T07:12:00") });
-  await page.goto("/bn/onboarding");
-  await page.locator("#onboarding-get-started").click();
-  await page.waitForURL(/\/home/);
+  await startDemo(page);
 });
 
 test("free reminders, premium schedule, Bengali commands and tracking", async ({ page }) => {
@@ -57,7 +49,7 @@ test("sensor works without the Python simulator", async ({ page }) => {
 });
 
 test("photo: cloud and training consent are separate, two experts label it, the owner deletes it", async ({ page, browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(60_000);
   const sent: string[] = [];
   page.on("request", (r) => { if (r.method() === "POST" && /ai\/photo|labeling/.test(r.url())) sent.push(new URL(r.url()).pathname); });
   await page.goto("/bn/scan");
@@ -82,13 +74,8 @@ test("photo: cloud and training consent are separate, two experts label it, the 
   await expect(page.getByText("ধন্যবাদ!")).toBeVisible();
   expect(sent).toEqual(["/api/ai/photo", "/api/labeling/samples"]);
 
-  for (const name of ["ডা. ক", "ডা. খ"]) {
-    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
-    const p = await ctx.newPage();
-    await p.goto("/bn/label");
-    await p.getByLabel("আপনার নাম").fill(name);
-    await p.getByLabel("প্রবেশ কোড").fill("testcode");
-    await p.getByRole("button", { name: "প্রবেশ করুন" }).click();
+  for (const [n, name] of ["ডা. ক", "ডা. খ"].entries()) {
+    const p = await approvedStaff(browser, "expert", `expert${n}-${Date.now()}@example.com`, name);
     const canvas = p.getByTestId("lesion-canvas");
     await expect(canvas.locator("svg")).toBeVisible();
     const b = (await canvas.boundingBox())!;
@@ -101,12 +88,13 @@ test("photo: cloud and training consent are separate, two experts label it, the 
     await shot(p, "label");
     await p.getByRole("button", { name: "জমা দিন ও পরেরটি" }).click();
     await expect(p.getByText("আঁকা নমুনা, ট্রেনিংয়ে যাবে না")).toBeVisible();
+    await expect(p.getByTestId("training-goals")).toContainText("আরও মানুষ দরকার");
     if (name === "ডা. খ") {
       await p.getByRole("button", { name: "ট্রেনিং ডেটা এক্সপোর্ট" }).click();
       await expect(p.getByText("১টি ছবি:")).toBeVisible();
       await shot(p, "label-demo");
     }
-    await ctx.close();
+    await p.context().close();
   }
 
   await page.goto("/bn/privacy");

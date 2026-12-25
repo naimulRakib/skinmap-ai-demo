@@ -12,7 +12,7 @@ One rule decides what goes where: **fixed rules raise alarms and set times, Clau
 
 ## MCP server
 
-Runs inside the app: `http://localhost:3000/api/mcp` (Streamable HTTP, `Authorization: Bearer <CLINIC_API_KEY>`, default `demo-clinic-key`).
+Runs inside the app: `http://localhost:3000/api/mcp` (Streamable HTTP, `Authorization: Bearer <CLINIC_API_KEY>`, and `demo-clinic-key` in demo mode, which sees synthetic patients only).
 
 `list_patients` · `get_patient` · `get_doctor_brief` · `get_uv_forecast` · `plan_skin_day` · `check_message_safety` · `get_labeling_progress`, and the prompt `clinic_round`.
 
@@ -43,5 +43,5 @@ It has its own container and data, so it does not touch another n8n on this comp
 ## Limits
 
 - Demo-grade access: one shared key. Set your own `CLINIC_API_KEY` before the app is reachable from outside this computer.
-- The sun guard serves one city and one chat. Per-user messages need accounts and a stored chat id with consent.
+- The sun guard serves one city and one chat. Personal reminders come from the app itself, for people with an account.
 - Message text goes through Telegram's servers, which is why it has patient ids and links only.

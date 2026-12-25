@@ -1,5 +1,5 @@
 import type { PatientSummary } from "@/contracts";
-import { clinic } from "@/server/clinic/store";
+import { visible, type Viewer } from "@/server/clinic/http";
 import { summarize, triageOrder } from "@/server/clinic/stats";
 import { labeling } from "@/server/labeling/store";
 
@@ -11,14 +11,14 @@ const WHY_BN: Record<PatientSummary["status"], string> = {
   AMBER_CONSISTENCY: "রুটিন অনিয়মিত", AMBER_STABLE: "স্থিতিশীল", GREEN_KEEP: "উন্নতি হচ্ছে",
 };
 
-export async function triage(): Promise<PatientSummary[]> {
-  const [patients, consultations] = await Promise.all([clinic.patients(), clinic.consultations()]);
+export async function triage(v: Viewer): Promise<PatientSummary[]> {
+  const { patients, consultations } = await visible(v);
   return patients.map((p) => summarize(p, consultations)).sort(triageOrder);
 }
 
 /** The doctor's morning message. It may leave this machine (Telegram), so it has patient ids and links, never names. */
-export async function morningDigest() {
-  const waiting = (await triage()).filter((p) => p.needsReview);
+export async function morningDigest(v: Viewer) {
+  const waiting = (await triage(v)).filter((p) => p.needsReview);
   const { stats } = await labeling.list("automation");
   const toLabel = stats.byStatus.needs_first + stats.byStatus.needs_second + stats.byStatus.disputed;
   const bn = (n: number) => n.toLocaleString("bn-BD");

@@ -62,6 +62,8 @@ export const PatientSchema = z.object({
   mainConcern: z.string(),
   synthetic: z.boolean(),
   live: z.boolean(),
+  /** shared by a demo persona, not a real person */
+  demo: z.boolean().optional(),
   sharedAt: z.string().nullable(),
   routine: z.object({ steps: z.array(ClinicRoutineStepSchema), changedAt: isoDate }),
   days: z.array(DailyRecordSchema),

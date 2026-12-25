@@ -126,6 +126,25 @@ describe("clinic store (JSON file)", () => {
     expect(live[0].days).toHaveLength(2);
   });
 
+  it("people with similar share ids stay separate, and stopping the share deletes record and consultations", async () => {
+    const req = (shareId: string): ShareRequest => ({
+      shareId, profile: { displayName: "ডেমো", skinTendency: "dry", mainConcern: "", cityId: "dhaka" },
+      routine: { steps: [], changedAt: "2026-11-20" }, checkIns: [], scans: [],
+      // 02:30 in Dhaka on 5 December is still 4 December in UTC
+      measurements: [{ endedAt: Date.parse("2026-12-04T20:30:00Z"), source: "sim", hydrationAU: 38 }],
+    });
+    const a = await clinic.share(req("persona-a-1234aaaa")), b = await clinic.share(req("persona-a-1234bbbb"));
+    expect(a.id).not.toBe(b.id);
+    expect(a.days[0].date).toBe("2026-12-05");
+    await clinic.addConsultation(a.id, { doctor: "x", assessment: "x", plan: "x", routineChanges: [], followUpDays: 1, aiAssisted: false });
+    expect(await clinic.unshare("persona-a-1234aaaa")).toBe(true);
+    expect(await clinic.unshare("persona-a-1234aaaa")).toBe(false);
+    expect(await clinic.patient(a.id)).toBeNull();
+    expect(await clinic.consultations(a.id)).toHaveLength(0);
+    expect(await clinic.patient(b.id)).not.toBeNull();
+    await clinic.unshare("persona-a-1234bbbb");
+  });
+
   it("a new day rebuilds the synthetic cohort but keeps live patients and consultations", async () => {
     await clinic.patients();
     const file = path.join(dir, "clinic.json");

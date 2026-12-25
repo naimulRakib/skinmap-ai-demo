@@ -79,7 +79,7 @@ export const labeling = {
     });
   },
 
-  list(expertId: string): Promise<{ samples: SampleView[]; stats: LabelingStats }> {
+  list(expertId: string, demoOnly = false): Promise<{ samples: SampleView[]; stats: LabelingStats }> {
     return serial(async () => {
       const d = await load();
       const view = (s: { id: string; division: string; ageBand: string; aiLesions: SampleView["aiLesions"] }, labels: ExpertLabel[], createdAt: string, synthetic: boolean): SampleView => ({
@@ -87,34 +87,41 @@ export const labeling = {
         status: statusOf(labels), labelCount: labels.length, myLabel: labels.find((l) => l.expertId === expertId) ?? null,
       });
       const samples = [
-        ...d.samples.map((s) => view(s, s.labels, s.createdAt, false)),
+        ...(demoOnly ? [] : d.samples).map((s) => view(s, s.labels, s.createdAt, false)),
         ...DEMO_SAMPLES.map((s) => view(s, d.demoLabels[s.id] ?? [], "", true)),
       ];
       const byStatus = Object.fromEntries(SAMPLE_STATUS.map((k) => [k, 0])) as Record<SampleStatus, number>;
       const byFitzpatrick = [0, 0, 0, 0, 0, 0];
+      const people = { train: new Set<string>(), val: new Set<string>(), test: new Set<string>() };
+      const tones = byFitzpatrick.map(() => new Set<string>());
       for (const s of d.samples) {
         const st = statusOf(s.labels);
         byStatus[st]++;
-        if (st === "ready") byFitzpatrick[consensus(s.labels).fitzpatrick - 1]++;
+        if (st !== "ready") continue;
+        const tone = consensus(s.labels).fitzpatrick - 1;
+        byFitzpatrick[tone]++;
+        tones[tone].add(s.contributorId);
+        people[splitOf(s.contributorId)].add(s.contributorId);
       }
-      return { samples, stats: { total: d.samples.length, byStatus, byFitzpatrick, contributors: new Set(d.samples.map((s) => s.contributorId)).size } };
+      return { samples, stats: { total: d.samples.length, byStatus, byFitzpatrick, contributors: new Set(d.samples.map((s) => s.contributorId)).size,
+        readyPeople: { train: people.train.size, val: people.val.size, test: people.test.size, byTone: tones.map((t) => t.size) } } };
     });
   },
 
-  image(id: string): Promise<{ body: Buffer; type: string } | null> {
+  image(id: string, demoOnly = false): Promise<{ body: Buffer; type: string } | null> {
     return serial(async () => {
       const demo = DEMO_SAMPLES.find((s) => s.id === id);
       if (demo) return { body: Buffer.from(demo.svg), type: "image/svg+xml" };
-      if (!(await load()).samples.some((s) => s.id === id)) return null; // ids come from the index, never from the URL alone
+      if (demoOnly || !(await load()).samples.some((s) => s.id === id)) return null; // ids come from the index, never from the URL alone
       return { body: await readFile(imageFile(id)), type: "image/jpeg" };
     });
   },
 
   /** One label per expert; saving again replaces it. */
-  label(id: string, expertId: string, input: LabelInput): Promise<SampleStatus | null> {
+  label(id: string, expertId: string, input: LabelInput, demoOnly = false): Promise<SampleStatus | null> {
     return serial(async () => {
       const d = await load();
-      const real = d.samples.find((s) => s.id === id);
+      const real = demoOnly ? undefined : d.samples.find((s) => s.id === id);
       if (!real && !DEMO_SAMPLES.some((s) => s.id === id)) return null;
       const prev = real ? real.labels : (d.demoLabels[id] ?? []);
       const next = [...prev.filter((l) => l.expertId !== expertId), { ...input, expertId, labeledAt: new Date().toISOString() }];
@@ -131,7 +138,7 @@ export const labeling = {
       const images = d.samples.filter((s) => statusOf(s.labels) === "ready").map((s) => {
         const c = consensus(s.labels);
         return {
-          file: `${s.id}.jpg`, split: splitOf(s.contributorId), severity: c.severity, fitzpatrick: c.fitzpatrick, faceHeight: s.faceHeight,
+          file: `${s.id}.jpg`, person: hash(`person:${s.contributorId}`).toString("hex").slice(0, 12), split: splitOf(s.contributorId), severity: c.severity, fitzpatrick: c.fitzpatrick, faceHeight: s.faceHeight,
           experts: s.labels.length,
           acne: c.lesions.filter((l) => ACNE_CLASSES.includes(l.cls)),
           pigment: c.lesions.filter((l) => l.cls === "pih" || l.cls === "melasma"),

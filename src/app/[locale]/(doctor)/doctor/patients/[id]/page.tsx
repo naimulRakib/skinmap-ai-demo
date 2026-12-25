@@ -54,7 +54,7 @@ export default function PatientPage() {
         <div className="space-y-1 text-right">
           <StatusChip status={s.status} />
           <div className="text-xs text-[#666666]">{s.reasons.map((r) => REASON_EN[r] ?? r).join("; ")}</div>
-          <div className="flex items-center justify-end gap-3 text-sm"><TrendTag trend={s.trend} /> <span className="tabular-nums">{s.adherence7d}% adherence (7d)</span></div>
+          <div className="flex items-center justify-end gap-3 text-sm"><TrendTag trend={s.trend} /> <span className="tabular-nums">{s.daysTracked ? `${s.adherence7d}% adherence (7d)` : "No check-ins yet"}</span></div>
         </div>
       </section>
 
@@ -153,7 +153,6 @@ function DayCard({ day }: { day: Day }) {
 function Consult({ patientId, blocks, routine, onSent }: { patientId: string; blocks: Block[]; routine: Detail["routine"]["steps"]; onSent: () => void }) {
   const [brief, setBrief] = useState<(DoctorBrief & { fallbackReason?: string }) | null>(null);
   const [briefBusy, setBriefBusy] = useState(false);
-  const [doctor, setDoctor] = useState("Dr. Demo");
   const [assessment, setAssessment] = useState("");
   const [plan, setPlan] = useState("");
   const [message, setMessage] = useState("");
@@ -188,7 +187,7 @@ function Consult({ patientId, blocks, routine, onSent }: { patientId: string; bl
     try {
       const res = await fetch(`/api/v1/patients/${patientId}/consultations`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ doctor, assessment, plan, messageToPatient: message || undefined, routineChanges: changes, followUpDays: followUp, aiAssisted: usedAi }),
+        body: JSON.stringify({ doctor: "portal", assessment, plan, messageToPatient: message || undefined, routineChanges: changes, followUpDays: followUp, aiAssisted: usedAi }),
       });
       if (res.ok) {
         setSent("Sent to the patient's app.");
@@ -248,7 +247,6 @@ function Consult({ patientId, blocks, routine, onSent }: { patientId: string; bl
       <div className="rounded-2xl bg-white p-5 ring-1 ring-black/10">
         <h2 className="mb-3 text-sm font-semibold">Consultation</h2>
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-xs text-[#666666]">Doctor<input value={doctor} onChange={(e) => setDoctor(e.target.value)} className="mt-1 block w-full rounded-lg border border-black/15 px-2 py-1.5 text-sm text-[#191919]" /></label>
           <label className="text-xs text-[#666666]">Follow up in (days)<input type="number" min={1} max={90} value={followUp} onChange={(e) => setFollowUp(Number(e.target.value) || 7)} className="mt-1 block w-full rounded-lg border border-black/15 px-2 py-1.5 text-sm text-[#191919]" /></label>
           <label className="text-xs text-[#666666] md:col-span-2">Assessment<textarea value={assessment} onChange={(e) => setAssessment(e.target.value)} rows={3} className="mt-1 block w-full rounded-lg border border-black/15 px-2 py-1.5 text-sm text-[#191919]" /></label>
           <label className="text-xs text-[#666666] md:col-span-2">Plan<textarea value={plan} onChange={(e) => setPlan(e.target.value)} rows={2} className="mt-1 block w-full rounded-lg border border-black/15 px-2 py-1.5 text-sm text-[#191919]" /></label>
@@ -291,7 +289,7 @@ function Consult({ patientId, blocks, routine, onSent }: { patientId: string; bl
         </div>
 
         <div className="mt-4 flex items-center gap-3">
-          <button onClick={send} disabled={sending || !assessment.trim() || !plan.trim() || !doctor.trim()} className="inline-flex items-center gap-2 rounded-lg bg-[#13B8A6] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button onClick={send} disabled={sending || !assessment.trim() || !plan.trim()} className="inline-flex items-center gap-2 rounded-lg bg-[#13B8A6] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             <Send size={14} /> {sending ? "Sending…" : "Send to patient"}
           </button>
           {usedAi && <span className="inline-flex items-center gap-1 text-xs text-violet-700"><Bot size={12} /> will be recorded as AI-assisted</span>}

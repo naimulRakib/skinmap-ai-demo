@@ -43,6 +43,7 @@ const config: Config = {
           50: "#f8fafc",
           100: "#f1f5f9",
           200: "#e2e8f0",
+          300: "#cbd5e1",
         },
         amber: {
           DEFAULT: "#FFB547",
@@ -51,6 +52,13 @@ const config: Config = {
         },
         coral: {
           DEFAULT: "#FF7A66",
+          50: "#fff4f2",
+          100: "#ffe8e5",
+          200: "#ffcec7",
+          500: "#e8543f",
+          600: "#cc3d2a",
+          700: "#a93222",
+          800: "#8a2a1e",
           light: "#FFE8E5",
           dark: "#CC3D2A",
         },
@@ -61,6 +69,8 @@ const config: Config = {
         },
         "soft-blue": {
           DEFAULT: "#7DB7F0",
+          50: "#eff6ff",
+          600: "#1e40af",
           light: "#EFF6FF",
           dark: "#1E40AF",
         },

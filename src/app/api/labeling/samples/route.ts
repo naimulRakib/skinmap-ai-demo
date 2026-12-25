@@ -9,8 +9,8 @@ const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
 /** Experts: the queue + dataset statistics. */
 export async function GET(req: Request) {
-  const expert = await expertOf(req);
-  return expert ? Response.json({ expert, ...(await labeling.list(expert)) }, { headers: { "cache-control": "no-store" } }) : unauthorized();
+  const expert = expertOf(req);
+  return expert ? Response.json({ expert: expert.name, demo: expert.demo, ...(await labeling.list(expert.id, expert.demo)) }, { headers: { "cache-control": "no-store" } }) : unauthorized();
 }
 
 /** The app: one consented photo + metadata. Returns a token that deletes it again. */

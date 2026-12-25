@@ -1,8 +1,9 @@
 import type { ShareRequest } from "@/contracts";
+import { localDay } from "@/core/routine/today";
 import type { Profile, CheckIn, RoutinePlan } from "@/db/schema";
 import type { SensorMeasurement, VisionResult } from "@/contracts";
 
-const day = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
+const day = localDay; // the user's calendar day: local midnight is still "yesterday" in UTC
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Consented snapshot for the clinic: numbers only, never images. */

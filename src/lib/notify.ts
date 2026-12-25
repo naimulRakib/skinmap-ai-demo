@@ -1,4 +1,7 @@
-/** System notifications through a tiny service worker (needed on Android). They fire while the app is open in a tab. */
+/**
+ * System notifications through a tiny service worker. Without an account they fire while the app is open. With an account
+ * this browser is also registered with the server, which sends the same reminders when the app is closed.
+ */
 export type NotifyState = "unsupported" | "default" | "granted" | "denied";
 
 export const notifyState = (): NotifyState =>
@@ -12,11 +15,40 @@ export async function enableNotifications(): Promise<NotifyState> {
   return p;
 }
 
+const bytes = (b64: string) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+/** Registers this browser with the server. False = reminders only come while the app is open. */
+export async function subscribePush(vapidKey: string): Promise<boolean> {
+  if (notifyState() !== "granted" || !("PushManager" in window)) return false;
+  try {
+    await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(vapidKey) }));
+    const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Stops push on this browser; returns the endpoint so the server can forget it too. */
+export async function unsubscribePush(): Promise<string | null> {
+  try {
+    const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    if (!sub) return null;
+    await fetch("/api/push/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => null);
+    await sub.unsubscribe();
+    return sub.endpoint;
+  } catch {
+    return null;
+  }
+}
+
 export async function notify(title: string, body: string, tag: string): Promise<boolean> {
   if (notifyState() !== "granted") return false;
   try {
     await navigator.serviceWorker.register("/sw.js");
-    await (await navigator.serviceWorker.ready).showNotification(title, { body, tag, icon: "/favicon.ico", lang: "bn" });
+    await (await navigator.serviceWorker.ready).showNotification(title, { body, tag, icon: "/icon-192.png", lang: "bn" });
     return true;
   } catch {
     return false;

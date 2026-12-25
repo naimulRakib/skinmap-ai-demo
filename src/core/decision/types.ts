@@ -6,6 +6,7 @@ export interface DecisionContext {
   irritationMax7d: number; // 0 to 3
   irritationReports7d: number;
   redFlags: string[];
+  /** false = no two scans that can be compared, so visualTrend says nothing */
   scanComparable: boolean;
   scanCount14d: number;
   checkinCount7d: number;

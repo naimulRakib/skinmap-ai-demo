@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useCheckInStore } from "@/store/checkin-store";
 import { useRoutineLog } from "@/store/routine-log-store";
 import { useAgentStore } from "@/store/agent-store";
 import { localDay } from "@/core/routine/today";
@@ -73,7 +74,7 @@ export default function CheckinPage() {
 
     await repository.saveCheckIn(checkIn);
     useRoutineLog.getState().setDay(localDay(checkIn.date), completedIds);
-    
+    useCheckInStore.getState().save(localDay(checkIn.date), { profileId: profile.id, irritationLevel: checkIn.irritationLevel, redFlags: checkIn.redFlags, note: checkIn.note });
     useAgentStore.getState().updateDay(localDay(checkIn.date), (d) => ({ doneTasks: [...new Set([...d.doneTasks, "checkin"])] }));
 
     // In demo, we redirect to decision so the engine runs right away
@@ -101,7 +102,7 @@ export default function CheckinPage() {
         <div className="space-y-3">
           {allSteps.map((step) => {
             const isSelected = completedIds.includes(step.id);
-            const isMorning = step.id.startsWith("am-");
+            const isMorning = /^(am|doc-m)-/.test(step.id);
             return (
               <button
                 key={step.id}
@@ -172,7 +173,7 @@ export default function CheckinPage() {
                 className={cn(
                   "px-4 py-2 rounded-full text-sm font-medium transition-colors border",
                   isActive
-                    ? "bg-coral-DEFAULT text-white border-coral-DEFAULT"
+                    ? "bg-coral-600 text-white border-coral-600"
                     : "bg-white text-navy-600 border-surface-200 hover:border-coral-200"
                 )}
               >

@@ -19,9 +19,23 @@ const PROVENANCE_KEY = {
   "device-measured": "deviceMeasured",
 } as const;
 
+const FIELD_BN: Record<string, string> = {
+  adherence7d: "রুটিন মানার হার (৭ দিন)", irritationMax7d: "সর্বোচ্চ জ্বালা বা অস্বস্তি (৭ দিন)", redFlags: "সতর্কতার লক্ষণ",
+  scanComparable: "স্ক্যান তুলনাযোগ্য", visualTrend: "ছবিতে পরিবর্তন", barrierStress: "সুরক্ষা স্তরে চাপ", sensitivityHigh: "লালচে ভাব বেশি",
+};
+
 export default function DecisionPage() {
   const t = useTranslations("decision");
   const tr = useTranslations(); // root: engine copy keys are full paths ("status.states.X", "decision.reasons.X")
+  const valueBn = (field: string, value: unknown): string => {
+    if (typeof value === "boolean") return value ? "হ্যাঁ" : "না";
+    if (value === "unknown") return field === "visualTrend" ? "তুলনার মতো দুটি স্ক্যান নেই" : "এখনো চেক-ইন নেই";
+    if (field === "adherence7d") return `${Number(value).toLocaleString("bn-BD")}%`;
+    if (field === "irritationMax7d") return tr(`checkin.irritationLevels.${value}`);
+    if (field === "redFlags") return value ? String(value).split(", ").map((f) => tr(`checkin.redFlagItems.${f}`)).join(", ") : "নেই";
+    if (field === "visualTrend") return value === 1 ? "ভালোর দিকে" : value === -1 ? "খারাপের দিকে" : "একই রকম";
+    return String(value);
+  };
   const [decision, setDecision] = useState<Decision | null>(null);
   const [engineResult, setEngineResult] = useState<EngineResult | null>(null);
 
@@ -128,13 +142,13 @@ export default function DecisionPage() {
         <div className="bg-white rounded-2xl border border-surface-200 p-4 shadow-sm text-sm">
           <ul className="space-y-2">
             {decision.inputsUsed.map((input, idx) => (
-              <li key={idx} className="flex justify-between border-b border-surface-100 last:border-0 pb-2 last:pb-0">
-                <span className="text-navy-500 font-mono text-xs">
-                  {input.field}
+              <li key={idx} className="flex justify-between gap-4 border-b border-surface-100 last:border-0 pb-2 last:pb-0">
+                <span className="text-navy-900">
+                  {FIELD_BN[input.field] ?? input.field}
                   <span className="block font-sans text-[10px] text-navy-400">{tr(`decision.provenance.${PROVENANCE_KEY[input.source]}`)}</span>
                 </span>
-                <span className="font-medium text-navy-900">
-                  {typeof input.value === "boolean" ? (input.value ? "হ্যাঁ" : "না") : String(input.value)}
+                <span className="text-right font-medium text-navy-900">
+                  {valueBn(input.field, input.value)}
                 </span>
               </li>
             ))}
@@ -152,15 +166,15 @@ export default function DecisionPage() {
             return (
               <Link
                 key={action}
-                href={isEmergency ? "/bn/expert" : "/bn/home"}
+                href={action === "seek_emergency" ? "tel:999" : isEmergency ? "/bn/expert" : action === "recapture_scan" ? "/bn/scan" : "/bn/home"}
                 className={cn(
                   "w-full flex items-center justify-between p-4 rounded-xl border transition-all duration-200 font-medium",
                   isEmergency 
-                    ? "bg-coral-DEFAULT text-white border-coral-DEFAULT shadow-md"
+                    ? "bg-coral-600 text-white border-coral-600 shadow-md"
                     : "bg-white text-navy-900 border-surface-200 hover:border-surface-300 shadow-sm"
                 )}
               >
-                <span>{tr(`decision.actions.${action}`)}</span>
+                <span>{tr(`decision.actions.${action}`)}{action === "seek_emergency" && " (৯৯৯-এ কল)"}</span>
                 <ArrowRight size={18} opacity={isEmergency ? 1 : 0.4} />
               </Link>
             );

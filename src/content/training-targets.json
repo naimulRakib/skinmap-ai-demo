@@ -1,0 +1,5 @@
+{
+  "people": { "train": 160, "val": 20, "test": 40 },
+  "minPeoplePerTone": 15,
+  "tones": [3, 4, 5, 6]
+}

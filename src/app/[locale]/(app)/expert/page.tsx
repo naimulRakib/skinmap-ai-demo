@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Stethoscope, ShieldCheck, Send, Loader2, CheckCircle2, Clock, X, Plus, Minus, Pause } from "lucide-react";
+import Link from "next/link";
+import { useSession } from "@/store/session-store";
 import { useAppStore } from "@/store/app-store";
 import { useSensorStore } from "@/store/sensor-store";
 import { useVisionStore } from "@/store/vision-store";
 import { useClinicStore } from "@/store/clinic-store";
 import { repository } from "@/adapters/store/repository";
+import { stopSharing } from "@/lib/clear-local";
 import { buildSharePayload } from "@/lib/share-payload";
 import { applyDoctorChanges } from "@/core/routine/doctor";
 
@@ -31,6 +34,7 @@ export default function ExpertPage() {
   const measurements = useSensorStore((s) => s.measurements);
   const scans = useVisionStore((s) => s.results);
   const clinicState = useClinicStore();
+  const me = useSession((s) => s.me);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +93,15 @@ export default function ExpertPage() {
     }
   };
 
+  const unshare = async () => {
+    setBusy(true); setError(null);
+    if (await stopSharing()) {
+      setAdvice(null);
+      if (consent) setConsent({ ...consent, expertShare: false, updatedAt: new Date() });
+    } else setError("ক্লিনিকের কপি মোছা যায়নি, শেয়ার এখনো চালু আছে। আবার চেষ্টা করুন।");
+    setBusy(false);
+  };
+
   const c = advice?.consultation ?? null;
   const accepted = !!c && (c.acceptedAt !== null || clinicState.acceptedIds.includes(c.id));
 
@@ -118,9 +131,9 @@ export default function ExpertPage() {
           <Stethoscope size={28} className="mb-3" aria-hidden />
           <h2 className="text-xl font-bold mb-2">ডাক্তারের সাথে শেয়ার করুন</h2>
           <p className="text-teal-100 text-sm mb-5 leading-relaxed">ডাক্তার আপনার প্রতিদিনের অগ্রগতি দেখবেন এবং রুটিনে পরিবর্তনের পরামর্শ দেবেন। ছবি কখনো পাঠানো হয় না।</p>
-          <button onClick={() => setSheet(true)} disabled={!profile} className="w-full bg-white text-teal-700 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
+          {profile && !profile.isSynthetic && me?.user?.role !== "user" ? <Link href="/bn/login" className="flex w-full items-center justify-center rounded-xl bg-white font-semibold text-teal-700">শেয়ার করতে আগে প্রবেশ করুন</Link> : <button onClick={() => setSheet(true)} disabled={!profile} className="w-full bg-white text-teal-700 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
             <Send size={18} aria-hidden /> শেয়ার করুন
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="mb-6 rounded-2xl bg-white p-4 shadow-card border border-surface-200">
@@ -132,7 +145,7 @@ export default function ExpertPage() {
             <button onClick={share} disabled={busy} className="flex-1 rounded-xl bg-surface-100 py-2 text-xs font-medium text-navy-700 disabled:opacity-60">
               {busy ? "পাঠানো হচ্ছে…" : "নতুন তথ্য আবার পাঠান"}
             </button>
-            <button onClick={() => { clinicState.reset(); setAdvice(null); }} className="rounded-xl px-3 py-2 text-xs text-navy-500">শেয়ার বন্ধ</button>
+            <button onClick={unshare} disabled={busy} className="rounded-xl px-3 py-2 text-xs text-navy-500">শেয়ার বন্ধ</button>
           </div>
         </div>
       )}
@@ -185,7 +198,7 @@ export default function ExpertPage() {
       <div className="bg-white rounded-2xl shadow-card p-5 border border-surface-200">
         <div className="flex items-start gap-3 mb-4 pb-4 border-b border-surface-100">
           <ShieldCheck size={20} className="text-teal-500 shrink-0 mt-0.5" aria-hidden />
-          <p className="text-sm text-navy-600">শুধু সংখ্যা শেয়ার হয়, মুখের ছবি কখনো নয়। যেকোনো সময় শেয়ার বন্ধ করতে পারবেন।</p>
+          <p className="text-sm text-navy-600">শুধু সংখ্যা শেয়ার হয়, মুখের ছবি কখনো নয়। শেয়ার বন্ধ করলে ক্লিনিকের কপিও মুছে যায়।</p>
         </div>
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <div><dt className="text-xs text-navy-400 mb-1">সমস্যা</dt><dd className="font-medium text-navy-900">{profile?.mainConcern || "অজানা"}</dd></div>

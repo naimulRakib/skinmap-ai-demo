@@ -9,7 +9,7 @@ export interface ContextInput {
   plan: RoutinePlan | null;
   today: Date;
   skin?: SkinSignals;
-  /** demo defaults: scans/trend are seeded, not measured yet */
+  /** from scanEvidence(); the defaults are for the synthetic clinic cohort only */
   scanCount14d?: number;
   visualTrend?: -1 | 0 | 1;
   scanComparable?: boolean;

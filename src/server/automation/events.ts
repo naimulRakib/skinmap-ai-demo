@@ -18,7 +18,7 @@ export async function emitReviewNeeded(s: PatientSummary, fetchFn: typeof fetch 
   try {
     const res = await fetchFn(url, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": apiKey() },
+      headers: { "content-type": "application/json", "x-api-key": apiKey() ?? "" },
       body: JSON.stringify({ event: "patient.needs_review", patientId: s.id, status: s.status, trend: s.trend, redFlags7d: s.redFlags7d, url: portalUrl(s.id) }),
       signal: AbortSignal.timeout(3000),
     });

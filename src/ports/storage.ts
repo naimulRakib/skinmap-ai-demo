@@ -16,6 +16,7 @@ import type { PersonaId } from "@/lib/constants";
 export interface StoragePort {
   // Initialization & Persona switching
   loadPersona(personaId: PersonaId): Promise<void>;
+  loadOwn(profile: Profile): Promise<void>;
   resetAllData(): Promise<void>;
   exportAllData(): Promise<string>; // Returns JSON string
 

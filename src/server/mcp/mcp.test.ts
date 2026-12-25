@@ -14,6 +14,7 @@ import { clinic } from "@/server/clinic/store";
 import { GET as sun } from "@/app/api/automation/sun/route";
 import { POST } from "@/app/api/mcp/route";
 
+const ALL = { real: true, name: null };
 let dir: string;
 beforeAll(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "mcp-"));
@@ -56,7 +57,7 @@ describe("MCP server", () => {
   it("gives the same patients as the portal, without names or notes", async () => {
     const { call } = await connect();
     const listed = await call("list_patients", { needs_review_only: false, limit: 50 });
-    expect(listed.data.patients.map((p: { id: string }) => p.id)).toEqual((await triage()).map((p) => p.id));
+    expect(listed.data.patients.map((p: { id: string }) => p.id)).toEqual((await triage(ALL)).map((p) => p.id));
     const all = await clinic.patients();
     const one = await Promise.all(all.map((p) => call("get_patient", { patient_id: p.id, days: 30 })));
     const text = listed.text + one.map((x) => x.text).join("");
@@ -69,7 +70,7 @@ describe("MCP server", () => {
 
   it("plans a day, briefs the doctor and reports label counts", async () => {
     const { call } = await connect();
-    const id = (await triage()).find((p) => p.status.startsWith("CORAL"))!.id;
+    const id = (await triage(ALL)).find((p) => p.status.startsWith("CORAL"))!.id;
     const plan = await call("plan_skin_day", { patient_id: id, outdoor: true });
     expect(plan.data.tasks.some((t: { kind: string }) => t.kind === "step")).toBe(true);
     expect(plan.data.weather).toBe("dummy");
@@ -111,14 +112,14 @@ describe("automation", () => {
   });
 
   it("the digest has ids and links but no names", async () => {
-    const d = await morningDigest();
+    const d = await morningDigest(ALL);
     expect(d.needsReview).toBeGreaterThan(0);
     expect(d.messageBn).toContain(d.patients[0].url);
     for (const p of await clinic.patients()) expect(JSON.stringify(d)).not.toContain(p.displayName);
   });
 
   it("review event: once per state, no name, retried after a failure, off without a URL", async () => {
-    const s = { ...(await triage()).find((p) => p.needsReview)!, id: "live-test" } as PatientSummary;
+    const s = { ...(await triage(ALL)).find((p) => p.needsReview)!, id: "live-test" } as PatientSummary;
     const good = vi.fn(async () => new Response("{}")), bad = vi.fn(async () => { throw new Error("down"); });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await emitReviewNeeded(s, good)).toBe(false);

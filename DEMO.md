@@ -32,7 +32,7 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 
 | Time | Screen | Do | Say |
 |---|---|---|---|
-| 0:00 | Onboarding | Tap **শুরু করুন** | Demo data is synthetic and stays on the device. |
+| 0:00 | Onboarding | Tap **ডেমো দেখুন (নমুনা তথ্য)** (**শুরু করুন** is the real sign-up questionnaire) | Demo data is synthetic and stays on the device. |
 | 0:20 | **Scan** tab | Give image consent, face the camera, hold still; it captures automatically | 478 face points; light, blur and angle are checked live before anything is analysed. |
 | 0:50 | Scan result | Point at the whole-face acne count, the regions, the skin-tone estimate | The acne detector was trained on dermatologist-labelled photos. Wrinkles are marked experimental. |
 | 1:10 | (optional) | **গ্যালারি থেকে আপলোড করুন**: pick a prepared photo | Use this to show acne detection on a face with visible acne. |
@@ -42,7 +42,7 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 | 3:00 | More → **স্কিন সহকারী** | Tap **আমার ত্বকের অবস্থা ব্যাখ্যা করুন**, then type `আমার মুখ ফুলে যাচ্ছে` | Every answer passes a Bengali safety filter; warning signs get emergency advice at once. |
 | 3:40 | More → **রুটিন** | Tick two steps, open **কীভাবে ব্যবহার করবেন** on one | How to use, amount, wait time, "why for you today" from the probe; streak, week strip and 4-week heatmap. |
 | 4:10 | More → **বিশেষজ্ঞ** | **শেয়ার করুন** → consent sheet → confirm | Only numbers are shared, never the photo. |
-| 4:30 | Second window: `/bn/doctor` (or Demo Director → Doctor portal) | The shared patient appears at the top with **LIVE** | Clinic view in English: triage by urgency, cohort stats, all computed by the same decision engine. |
+| 4:30 | Second window: `/bn/doctor` → **Enter as demo doctor** | The shared patient appears at the top with **LIVE** | Clinic view in English: triage by urgency, cohort stats, all computed by the same decision engine. |
 | 4:50 | Click the LIVE patient | Click a day bar; then **AI assist** → **Use** on a suggestion → **Send to patient** | Day-by-day timeline from the probe and check-ins. AI only suggests; the doctor decides. |
 | 5:30 | Back in the app (**বিশেষজ্ঞ**) | The doctor's advice appears within 5 s → **পরিবর্তন গ্রহণ করুন** → open **রুটিন** | The new step carries the **ডাক্তারের পরামর্শে** badge. |
 | 5:50 | `/bn/doctor/api` | Press **Try it** | Clinics can pull the same data over a REST API (OpenAPI at `/api/v1/openapi.json`). |
@@ -53,12 +53,12 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 | Screen | Do | Say |
 |---|---|---|
 | Home | Point at the agent card and the UV line | Live hourly forecast for the user's city (Profile → city). Offline it shows a labelled dummy forecast. |
-| More → **স্কিন এজেন্ট** | Show the two free reminders | Reminders appear while the app is open in a tab. |
-| **প্রিমিয়াম** | **ডেমো হিসেবে আনলক করুন** | Demo unlock: no payment exists yet. |
+| More → **স্কিন এজেন্ট** | Show the two free reminders | Without an account they appear while the app is open; with one they also come when it is closed. |
+| **প্রিমিয়াম** | **ডেমো হিসেবে আনলক করুন** | Free unlock for demo personas only. Real accounts pay with bKash once merchant credentials are set. |
 | Agent | Type `দুপুর ১টায় সানস্ক্রিন মনে করিয়ে দাও` | Every step gets a time; sunscreen repeats follow the UV index. The AI may only move times and add reminders, never change products. |
 | Scan result | **ছবি বিশ্লেষণ করুন** → consent | The only place a face photo leaves this computer, and only after consent. |
 | Scan result | **বাংলাদেশের ত্বকের এআই শেখাতে…** | A second, separate consent. The owner can delete the photo on the Privacy page. |
-| `/bn/label` | Sign in, label a drawn sample, turn on **এআই প্রস্তাব** | Two blind labels per photo, a third on disagreement. |
+| `/bn/label` | **ডেমো বিশেষজ্ঞ হিসেবে ঢুকুন**, label a drawn sample, turn on **এআই প্রস্তাব** | Two blind labels per photo, a third on disagreement. |
 | n8n (`npm run automation`) | Open **SkinMap: clinic AI agent (MCP)** and ask about today's patients | Claude picks the tools; a safety gate outside the model checks every answer. Needs an Anthropic credential in n8n. Details: `automation/README.md`. |
 
 The sensor page works without the Python simulator (built-in dummy probe).
@@ -92,9 +92,10 @@ The sensor page works without the Python simulator (built-in dummy probe).
 - **Wrinkle model:** a published research model. Its output looks right, but its published accuracy could not be reproduced here, so it is labelled experimental and never drives decisions.
 - **Probe:** the ESP32 firmware compiles and is tested on the host, but has not yet been run on assembled hardware. Calibration against a Corneometer and a pH meter is still to do.
 - **Bangladeshi acne model:** does not exist yet. The collection, labelling and fine-tuning tools work; the consented data is still to be collected.
-- **Reminders:** in the app they need an open tab. The n8n sun guard also reaches a closed app, through Telegram, for one city and one chat; it does not know each user's own schedule.
-- **Premium:** a demo switch stored in the browser, not a payment system.
-- **Labelling access:** one shared code; experts are told apart by the name they type. Real deployments need proper accounts.
+- **Reminders with the app closed:** built and tested with a stand-in, not yet with a real phone. They need an account, HTTPS and one always-on server.
+- **Payment:** the bKash code follows the v2 documentation and was tested against a stand-in, not against bKash itself.
+- **Accounts:** emails and phone numbers are not verified, and the admin checks BMDC numbers by hand.
+- **Medical content:** all rules and product texts are drafts until two dermatologists approve them at `/bn/doctor/review`.
 - **Weather:** Open-Meteo's free tier is for non-commercial use.
 - **Not a medical device:** these are wellness indicators, not a diagnosis.
 

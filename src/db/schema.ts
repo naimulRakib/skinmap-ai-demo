@@ -20,6 +20,8 @@ export type DataSource =
   | "external"        // From a third-party API (weather, etc.)
   | "rule-derived";   // Computed by the decision engine
 
+export type Concern = "acne" | "dark_spots" | "oil" | "dryness" | "redness" | "general";
+
 // ── Profile ──────────────────────────────────────────────────────────────
 export interface Profile {
   id: string;
@@ -29,6 +31,12 @@ export interface Profile {
   currentProducts: string[];
   sunscreenHabit: "daily" | "sometimes" | "rarely" | "never";
   cityId: string;
+  /** chosen goal; sets the first routine (own profiles only) */
+  concern?: Concern;
+  /** pregnant, breastfeeding, under 18, on treatment or allergic: no active ingredients without a doctor */
+  gentleOnly?: boolean;
+  /** when the routine last changed because the profile did (own profiles only) */
+  routineChangedAt?: string;
   createdAt: Date;
   updatedAt: Date;
   isSynthetic: boolean; // true for demo seed personas

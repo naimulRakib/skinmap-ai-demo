@@ -16,6 +16,7 @@ from acne.eval import load_model
 from acne.model import AcneNet
 
 OUT = Path(__file__).resolve().parents[2] / "services" / "vision" / "models"
+ACNE04 = "ACNE04 (Wu et al. ICCV 2019) + Acne04-v2 labels (Gazeau et al. MICCAI 2024), fold 0"
 
 
 class Wrapper(torch.nn.Module):
@@ -34,6 +35,9 @@ def main() -> None:
     ap.add_argument("--thr", type=float, required=True, help="score threshold chosen on the validation split")
     ap.add_argument("--metrics", default=None, help="test-metrics JSON to embed in the sidecar")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--version", default="acne-centernet-r18-v1")
+    ap.add_argument("--trained-on", default=ACNE04)
+    ap.add_argument("--license", default="non-commercial (ACNE04: free for academic use)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -53,9 +57,9 @@ def main() -> None:
     print(f"max |torch - onnx| = {diff:.2e}")
     assert diff < 1e-3, "ONNX output differs from PyTorch"
 
-    meta = {"version": "acne-centernet-r18-v1", "experimental": False, "stride": 4, "faceWidth": 486.0, "faceHeight": 745.4, "threshold": a.thr,
-            "trained_on": "ACNE04 (Wu et al. ICCV 2019) + Acne04-v2 labels (Gazeau et al. MICCAI 2024), fold 0",
-            "license": "non-commercial (ACNE04: free for academic use)",
+    meta = {"version": a.version, "experimental": False, "stride": 4, "faceWidth": 486.0, "faceHeight": 745.4, "threshold": a.thr,
+            "trained_on": a.trained_on,
+            "license": a.license,
             "classes": "single class 'acne' (the data has no lesion-type labels)"}
     if a.metrics:
         meta["test_metrics"] = json.loads(Path(a.metrics).read_text())

@@ -19,7 +19,7 @@ export async function GET() {
     info: {
       title: "SkinMap AI doctor API (demo)",
       version: "1.0.0",
-      description: "Patient tracking, statistics and decision support for dermatologists. Demo data: synthetic patients plus users who shared a consented snapshot. Not for clinical use.",
+      description: "Patient tracking, statistics and decision support for dermatologists. Your own CLINIC_API_KEY also sees users who shared a consented snapshot; the demo key sees synthetic patients and demo personas only. Not for clinical use.",
     },
     servers: [{ url: "/" }],
     security: [{ apiKey: [] }],
@@ -35,7 +35,7 @@ export async function GET() {
       "/api/v1/patients/{id}/advice": { get: { summary: "Latest consultation, as shown in the patient app", parameters: [idParam], responses: { 200: ok("Advice", { type: "object" }) } } },
       "/api/v1/consultations/{cid}/accept": { post: { summary: "Patient accepted the doctor's plan", parameters: [{ name: "cid", in: "path", required: true, schema: { type: "string" } }], responses: { 200: ok("Accepted", { type: "object" }) } } },
       "/api/v1/stats": { get: { summary: "Cohort statistics", responses: { 200: ok("Stats", { type: "object", properties: { stats: ref("CohortStats") } }) } } },
-      "/api/v1/share": { post: { summary: "Patient app shares a consented snapshot (numbers only)", requestBody: { required: true, content: { "application/json": { schema: ref("ShareRequest") } } }, responses: { 201: ok("Shared", { type: "object" }) } } },
+      "/api/v1/share": { post: { summary: "Patient app shares a consented snapshot (numbers only)", requestBody: { required: true, content: { "application/json": { schema: ref("ShareRequest") } } }, responses: { 201: ok("Shared", { type: "object" }) } }, delete: { summary: "Stop sharing: deletes the patient record and its consultations", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["shareId"], properties: { shareId: { type: "string" } } } } } }, responses: { 200: ok("Deleted", { type: "object" }) } } },
       "/api/v1/blocks": { get: { summary: "Routine building blocks", responses: { 200: ok("Blocks", { type: "object" }) } } },
     },
     components: {

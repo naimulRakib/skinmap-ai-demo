@@ -1,8 +1,6 @@
-"use client";
-
-import Link from "next/link";
 import { Check, Crown, Minus } from "lucide-react";
-import { useAgentStore } from "@/store/agent-store";
+import { PremiumAction } from "@/components/account/PremiumAction";
+import { premiumPrice } from "@/server/payments/bkash";
 
 const ROWS: [string, boolean][] = [
   ["সকাল ও রাতের রুটিন রিমাইন্ডার", true],
@@ -15,9 +13,10 @@ const ROWS: [string, boolean][] = [
   ["বাংলায় কথা বলে সময় বদলানো ও নতুন রিমাইন্ডার", false],
 ];
 
+export const dynamic = "force-dynamic"; // the price comes from the server settings
+
 export default function PremiumPage() {
-  const premium = useAgentStore((s) => s.premium);
-  const setPremium = useAgentStore((s) => s.setPremium);
+  const price = Number(premiumPrice()).toLocaleString("bn-BD");
   return (
     <div className="p-6 pb-28">
       <header className="mb-5 mt-8 rounded-3xl bg-navy-950 p-6 text-white">
@@ -39,15 +38,8 @@ export default function PremiumPage() {
         </tbody>
       </table>
 
-      {premium ? (
-        <>
-          <Link href="/bn/agent" className="flex items-center justify-center rounded-2xl bg-teal-600 py-3 font-semibold text-white">এজেন্ট খুলুন</Link>
-          <button onClick={() => setPremium(false)} className="mt-2 w-full text-sm text-slate-500">প্রিমিয়াম বন্ধ করুন</button>
-        </>
-      ) : (
-        <button id="unlock-premium" onClick={() => setPremium(true)} className="w-full rounded-2xl bg-teal-600 py-3 font-semibold text-white">ডেমো হিসেবে আনলক করুন</button>
-      )}
-      <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">এটি ডেমো আনলক, কোনো টাকা কাটা হবে না। পেমেন্ট এখনো যুক্ত হয়নি। ত্বকের নিরাপত্তার নিয়ম ফ্রি ও প্রিমিয়াম দুটোতেই সমান।</p>
+      <PremiumAction price={price} />
+      <p className="mt-3 text-center text-xs leading-relaxed text-slate-600">ত্বকের নিরাপত্তার নিয়ম ফ্রি ও প্রিমিয়াম দুটোতেই সমান।</p>
     </div>
   );
 }

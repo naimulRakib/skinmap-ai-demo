@@ -67,4 +67,6 @@ export interface LabelingStats {
   /** ready images per Fitzpatrick type 1..6: shows which skin tones are missing */
   byFitzpatrick: number[];
   contributors: number;
+  /** people (not photos) with at least one ready photo, per split and per Fitzpatrick type */
+  readyPeople: { train: number; val: number; test: number; byTone: number[] };
 }

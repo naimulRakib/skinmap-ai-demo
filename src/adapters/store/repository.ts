@@ -1,6 +1,7 @@
 import type { StoragePort } from "@/ports/storage";
 import type { PersonaId } from "@/lib/constants";
 import type { Profile, Consent, Scan, ScanObservation, CheckIn, RoutinePlan, Decision } from "@/db/schema";
+import { planFromProfile } from "@/core/routine/builder";
 import { useAppStore } from "@/store/app-store";
 
 import personaA from "@/seeds/persona-a.json";
@@ -73,6 +74,14 @@ class MemoryStorageAdapter implements StoragePort {
     this.checkIns = [...seed.checkIns];
     this.routinePlan = seed.routinePlan;
     this.decisions = [...seed.decisions];
+  }
+
+  /** A person's own data: the routine follows from the profile, nothing is seeded. */
+  async loadOwn(profile: Profile): Promise<void> {
+    this.scans = [];
+    this.checkIns = [];
+    this.decisions = [];
+    this.routinePlan = planFromProfile(profile);
   }
 
   async resetAllData(): Promise<void> {

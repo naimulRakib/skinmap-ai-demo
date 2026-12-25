@@ -37,11 +37,11 @@ afterAll(async () => {
 });
 
 describe("auth", () => {
-  it("rejects requests without the key, accepts the key or a same-origin browser request", async () => {
+  it("needs the key: coming from the same site is not a sign-in", async () => {
     expect((await getStats(get("/api/v1/stats", {}))).status).toBe(401);
     expect((await getStats(get("/api/v1/stats", { "x-api-key": "wrong" }))).status).toBe(401);
     expect((await getStats(get("/api/v1/stats"))).status).toBe(200);
-    expect((await getStats(get("/api/v1/stats", { "sec-fetch-site": "same-origin" }))).status).toBe(200);
+    expect((await getStats(get("/api/v1/stats", { "sec-fetch-site": "same-origin" }))).status).toBe(401);
     expect((await getStats(get("/api/v1/stats", { "sec-fetch-site": "cross-site" }))).status).toBe(401);
   });
 });

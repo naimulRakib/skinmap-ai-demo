@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { X, Clock, RotateCcw, WifiOff, MessageSquare, Stethoscope } from "lucide-react";
-import { useAgentStore } from "@/store/agent-store";
+import { clearAllLocal, clearDailyLogs, stopSharing } from "@/lib/clear-local";
 import { useDemoStore } from "@/store/demo-store";
 import { PERSONA_IDS, type PersonaId } from "@/lib/constants";
 import { repository } from "@/adapters/store/repository";
@@ -33,26 +33,27 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
   } = useDemoStore();
 
   const personas: { id: PersonaId; labelKey: string; color: string }[] = [
-    { id: PERSONA_IDS.A, labelKey: "personaA", color: "bg-emerald-DEFAULT" },
-    { id: PERSONA_IDS.B, labelKey: "personaB", color: "bg-amber-DEFAULT" },
-    { id: PERSONA_IDS.C, labelKey: "personaC", color: "bg-coral-DEFAULT" },
+    { id: PERSONA_IDS.A, labelKey: "personaA", color: "bg-emerald" },
+    { id: PERSONA_IDS.B, labelKey: "personaB", color: "bg-amber" },
+    { id: PERSONA_IDS.C, labelKey: "personaC", color: "bg-coral-600" },
   ];
 
   const aiModeColors = {
-    live: "text-emerald-DEFAULT",
-    cached: "text-amber-DEFAULT",
-    template: "text-coral-DEFAULT",
+    live: "text-emerald",
+    cached: "text-amber",
+    template: "text-coral",
   };
 
   const handlePersonaChange = async (id: PersonaId) => {
     setPersona(id);
+    clearDailyLogs();
     await repository.loadPersona(id);
     window.location.reload();
   };
 
   return (
-    <div className="absolute inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
-      <div className="w-full max-w-sm bg-navy-900 rounded-t-3xl sm:rounded-3xl p-6 border border-navy-700 shadow-2xl">
+    <div className="fixed inset-0 z-[60] bg-navy-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div className="max-h-full w-full max-w-sm overflow-y-auto bg-navy-900 rounded-t-3xl sm:rounded-3xl p-6 border border-navy-700 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div>
@@ -60,7 +61,7 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
               {t("title")}
             </h2>
             <p className="text-white/40 text-xs mt-0.5">
-              D কী বা লোগো লং-প্রেস
+              D কী
             </p>
           </div>
           <button
@@ -101,7 +102,7 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
                   "w-full flex items-center gap-3 p-3 rounded-2xl transition-all duration-200",
                   "text-left text-sm font-medium",
                   activePersonaId === p.id
-                    ? "bg-teal-DEFAULT/20 text-teal-400 ring-1 ring-teal-DEFAULT/40"
+                    ? "bg-teal/20 text-teal-400 ring-1 ring-teal/40"
                     : "bg-navy-800 text-white/70 hover:bg-navy-700"
                 )}
               >
@@ -135,13 +136,14 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
         <div className="grid grid-cols-2 gap-2 mb-4">
           <button
             id="demo-reset"
-            onClick={() => {
+            onClick={async () => {
               resetDemo();
-              useAgentStore.getState().reset();
+              await stopSharing(); // best effort: a demo reset must work offline too
+              await clearAllLocal();
               // eslint-disable-next-line @next/next/no-location-assign-relative-destination
               window.location.href = "/bn/onboarding";
             }}
-            className="flex items-center gap-2 p-3 bg-navy-800 hover:bg-coral-DEFAULT/20 rounded-2xl text-white/70 hover:text-coral-DEFAULT text-sm transition-colors"
+            className="flex items-center gap-2 p-3 bg-navy-800 hover:bg-coral/20 rounded-2xl text-white/70 hover:text-coral text-sm transition-colors"
           >
             <RotateCcw size={15} />
             {t("reset")}
@@ -152,7 +154,7 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
             className={cn(
               "flex items-center gap-2 p-3 rounded-2xl text-sm transition-colors",
               isForceOffline
-                ? "bg-coral-DEFAULT/20 text-coral-DEFAULT"
+                ? "bg-coral/20 text-coral"
                 : "bg-navy-800 text-white/70 hover:bg-navy-700 hover:text-white"
             )}
           >
@@ -165,7 +167,7 @@ export function DemoDirector({ onClose }: DemoDirectorProps) {
             className={cn(
               "flex items-center gap-2 p-3 rounded-2xl text-sm transition-colors",
               showTalkingPoints
-                ? "bg-teal-DEFAULT/20 text-teal-400"
+                ? "bg-teal/20 text-teal-400"
                 : "bg-navy-800 text-white/70 hover:bg-navy-700 hover:text-white"
             )}
           >

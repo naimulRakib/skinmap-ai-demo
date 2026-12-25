@@ -2,7 +2,7 @@
 
 1. Experts label at /bn/label and press export  ->  .dataset/export.json (consensus of >= 2 experts, split by person)
 2. python -m acne.prepare_bd                    ->  ml/data_bd/{images, annotations.json}
-3. ACNE_DATA=data_bd python -m acne.train --init runs/acne/best.pt --lr 1e-4 --epochs 15 --out runs/acne_bd
+3. python -m acne.train_bd                     ->  does step 2, fine-tunes, compares with the current model
 
 Every photo is scaled so the face is 745 px tall, the scale the detector was trained at (see README).
 The output folder is rebuilt on every run, so withdrawn photos disappear from it.
@@ -19,7 +19,23 @@ import cv2
 
 ROOT = Path(__file__).resolve().parents[2]
 FACE_H = 745.0
-MIN_PER_SPLIT = 1
+TARGETS = ROOT / "src" / "content" / "training-targets.json"   # shared with the progress bars on /bn/label
+
+
+def gaps(records: list[dict], targets: dict | None = None) -> list[str]:
+    """What is still missing before a model may be trained and judged. Counts PEOPLE: ten photos of one face are one person."""
+    t = targets or json.loads(TARGETS.read_text())
+    people = lambda f: len({r["person"] for r in records if f(r)})
+    out = []
+    for split, need in t["people"].items():
+        have = people(lambda r: r["split"] == split)
+        if have < need:
+            out.append(f"{split}: {have} of {need} people")
+    for tone in t["tones"]:
+        have = people(lambda r: r["fitzpatrick"] == tone)
+        if have < t["minPeoplePerTone"]:
+            out.append(f"Fitzpatrick {tone}: {have} of {t['minPeoplePerTone']} people")
+    return out
 
 
 def convert(dataset: Path, out: Path) -> list[dict]:
@@ -38,7 +54,7 @@ def convert(dataset: Path, out: Path) -> list[dict]:
         im = cv2.resize(im, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
         h, w = im.shape[:2]
         cv2.imwrite(str(out / "images" / rec["file"]), im, [cv2.IMWRITE_JPEG_QUALITY, 92])
-        records.append({"file": rec["file"], "split": rec["split"], "w": w, "h": h, "level": rec["severity"], "fitzpatrick": rec["fitzpatrick"],
+        records.append({"file": rec["file"], "split": rec["split"], "w": w, "h": h, "level": rec["severity"], "fitzpatrick": rec["fitzpatrick"], "person": rec["person"],
                         "lesions": [[round(q["x"] * w, 2), round(q["y"] * h, 2), round(q["r"] * w, 2)] for q in rec["acne"]]})
     (out / "annotations.json").write_text(json.dumps({"source": "skinmap-bd", "images": records}))
     return records
@@ -55,9 +71,9 @@ def main() -> None:
     splits = Counter(r["split"] for r in recs)
     print("images per split:", dict(splits))
     print("per Fitzpatrick type:", dict(sorted(Counter(r["fitzpatrick"] for r in recs).items())))
-    missing = [s for s in ("train", "val", "test") if splits[s] < MIN_PER_SPLIT]
+    missing = gaps(recs)
     if missing:
-        print(f"NOT ENOUGH DATA to train and judge a model: no images in {', '.join(missing)}. Collect more people.")
+        print("NOT ENOUGH DATA to train and judge a model:", *missing, sep="\n  ")
 
 
 if __name__ == "__main__":

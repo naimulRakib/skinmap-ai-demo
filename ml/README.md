@@ -73,15 +73,19 @@ experts are exported, and the train/val/test split is by person. The drawn demo 
 
 ```bash
 # 1. press export on /bn/label  ->  .dataset/export.json
-python -m acne.prepare_bd                      # -> ml/data_bd (rebuilt each time, so withdrawn photos disappear)
-ACNE_DATA=data_bd python -m acne.train --init runs/acne/best.pt --lr 1e-4 --epochs 15 --out runs/acne_bd
-ACNE_DATA=data_bd python -m acne.eval --ckpt runs/acne/best.pt    --split test    # the current model, for comparison
-ACNE_DATA=data_bd python -m acne.eval --ckpt runs/acne_bd/best.pt --split test    # ship only if this is better
+python -m acne.train_bd              # prepare, check the amount of data, fine-tune, compare with the current model
+python -m acne.train_bd --install    # the same, and replace the model in services/vision if the new one is better
+python -m acne.train_bd --trial      # try every step on too little data; never installs
 ```
 
-**No Bangladeshi model exists yet**: the pipeline was only smoke-tested on generated images. Before trusting a result, check that
-the test split has enough people and covers the skin tones shown on the labelling page. `export_onnx` writes ACNE04 into the model's
-metadata (`trained_on`, `license`): update it for a fine-tuned model. The ACNE04 starting weights remain non-commercial.
+It refuses to train until there are enough **people** (not photos) per split and per skin tone. The targets are in
+`src/content/training-targets.json` and shown as progress bars on `/bn/label`; they are a starting estimate, not a statistical
+power calculation. "Better" means a higher AP on the Bangladeshi test people in at least 95% of resamples, no larger count error, and
+no skin tone that got clearly worse. Training always starts from the ACNE04 weights, so photos withdrawn since the last run drop out
+of the next model; the installed model keeps what it learned until then.
+
+**No Bangladeshi model exists yet**: no consented photos have been collected, and the pipeline was only run on generated images.
+The ACNE04 starting weights are for non-commercial use, so a paid product needs its own starting data or permission from the authors.
 
 ## Wrinkle model (experimental)
 

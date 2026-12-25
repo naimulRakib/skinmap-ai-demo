@@ -120,6 +120,16 @@ export const RULES: DecisionRule[] = [
     },
   },
   {
+    id: "visual-worsening",
+    evaluate: (ctx) => ctx.visualTrend === -1 ? {
+      state: "AMBER_STABLE",
+      reasons: ["decision.reasons.visualWorse"],
+      allowedActions: ["pause_new_products", "recapture_scan", "continue_routine"],
+      routineChange: "none",
+      copyKey: "status.states.AMBER_STABLE",
+    } : null,
+  },
+  {
     id: "improving-stable",
     evaluate: (ctx) => {
       if (

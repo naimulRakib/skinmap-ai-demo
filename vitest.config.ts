@@ -5,7 +5,8 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
-    exclude: ["e2e/**", "node_modules/**"], // Playwright specs run via `npx playwright test`
+    setupFiles: ["./vitest.setup.ts"],
+    exclude: ["e2e/**", "evals/**", "node_modules/**"], // Playwright specs run via `npx playwright test`
   },
   resolve: {
     alias: {

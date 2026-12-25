@@ -11,7 +11,7 @@ test.describe('SkinMap AI Demo Story', () => {
     await page.goto('/');
     await page.waitForURL(/\/bn\//);
     await page.goto('/bn/onboarding');
-    await page.getByRole('button', { name: 'শুরু করুন' }).click();
+    await page.locator('#onboarding-get-started').click();
     await expect(page).toHaveURL(/\/home/);
     await expect(page.getByRole('heading', { name: 'সকালের রুটিন' })).toBeVisible();
 

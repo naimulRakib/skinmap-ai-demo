@@ -12,6 +12,7 @@ import { BANGLADESH_CITIES } from "@/lib/constants";
 import { getDoctorAi } from "@/server/ai";
 import { createRateLimiter } from "@/server/ai/ratelimit";
 import { portalUrl, triage } from "@/server/automation/digest";
+import { visiblePatient, type Viewer } from "@/server/clinic/http";
 import { clinic } from "@/server/clinic/store";
 import { summarize } from "@/server/clinic/stats";
 import { labeling } from "@/server/labeling/store";
@@ -34,7 +35,7 @@ const NOT_FOUND = "No patient with this id. Call list_patients for valid ids.";
 /** Calendar day in Bangladesh */
 const dhakaDay = () => new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
 
-export function createMcpServer() {
+export function createMcpServer(viewer: Viewer) {
   const server = new McpServer({ name: "skinmap", version: "1.0.0" }, {
     instructions: "SkinMap: skin-care tracking in Bangladesh. Values are wellness indicators, never a diagnosis. Patients marked synthetic are generated. Run any Bengali text meant for a patient through check_message_safety before it is sent.",
   });
@@ -45,7 +46,7 @@ export function createMcpServer() {
     inputSchema: { needs_review_only: z.boolean().default(true), limit: z.number().int().min(1).max(50).default(10) },
     annotations: read,
   }, async ({ needs_review_only, limit }) => {
-    const all = (await triage()).filter((p) => !needs_review_only || p.needsReview);
+    const all = (await triage(viewer)).filter((p) => !needs_review_only || p.needsReview);
     return ok({
       total: all.length,
       patients: all.slice(0, limit).map((p) => ({ id: p.id, synthetic: p.synthetic, status: p.status, trend: p.trend, adherence7d: p.adherence7d, redFlags7d: p.redFlags7d, mainConcern: p.mainConcern, lastActivity: p.lastActivity, needsReview: p.needsReview, portal: portalUrl(p.id) })),
@@ -57,7 +58,7 @@ export function createMcpServer() {
     inputSchema: { patient_id: patientId, days: z.number().int().min(1).max(30).default(14) },
     annotations: read,
   }, async ({ patient_id, days }) => {
-    const p = await clinic.patient(patient_id);
+    const p = await visiblePatient(viewer, patient_id);
     if (!p) return fail(NOT_FOUND);
     const s = summarize(p, await clinic.consultations(p.id));
     return ok({
@@ -72,7 +73,7 @@ export function createMcpServer() {
     inputSchema: { patient_id: patientId },
     annotations: { ...read, openWorldHint: true },
   }, async ({ patient_id }) => {
-    const p = await clinic.patient(patient_id);
+    const p = await visiblePatient(viewer, patient_id);
     if (!p) return fail(NOT_FOUND);
     if (!briefs.take("brief")) return fail("Too many briefs. Try again in 10 minutes.");
     return ok({ ...(await getDoctorAi().brief(p, summarize(p, await clinic.consultations(p.id)))), notice: "Decision support only. The treating doctor decides." });
@@ -96,10 +97,10 @@ export function createMcpServer() {
     },
     annotations: { ...read, openWorldHint: true },
   }, async (a) => {
-    let { morning, evening } = buildInitialRoutine("mcp");
+    let { morning, evening } = buildInitialRoutine();
     let holdActives = false, home = "dhaka";
     if (a.patient_id) {
-      const p = await clinic.patient(a.patient_id);
+      const p = await visiblePatient(viewer, a.patient_id);
       if (!p) return fail(NOT_FOUND);
       const steps = (period: "morning" | "evening") => p.routine.steps.filter((s) => s.period === period).flatMap((s, i): RoutineStep[] => {
         const b = getBlock(s.blockId);
