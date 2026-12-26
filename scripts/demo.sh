@@ -28,7 +28,7 @@ node scripts/setup-mediapipe.mjs >/dev/null || die "could not prepare the MediaP
 # urgent-review events go to the SkinMap n8n (npm run automation); harmless when it is not running
 export SKINMAP_DEMO="${SKINMAP_DEMO-true}" # personas, demo portal logins, free premium unlock
 # the showcase has its own folder: nothing in .data or .dataset is read or changed, and demo:reset removes all of it
-export SKINMAP_SHOWCASE=true SKINMAP_DATA_DIR="$ROOT/.demo-data/app" SKINMAP_DATASET_DIR="$ROOT/.demo-data/dataset" SKINMAP_PUBLIC_URL="http://localhost:$PORT"
+export SKINMAP_SHOWCASE=true SKINMAP_DATA_DIR="$ROOT/.demo-data/app" SKINMAP_DATASET_DIR="$ROOT/.demo-data/dataset" SKINMAP_PUBLIC_URL="${SKINMAP_PUBLIC_URL:-http://localhost:$PORT}"
 # always the stand-in payment page, even when .env.local holds real merchant credentials
 export BKASH_BASE_URL="http://127.0.0.1:$PAY_PORT/v2/tokenized-checkout" BKASH_USERNAME=demo BKASH_PASSWORD=demo BKASH_APP_KEY=demo BKASH_APP_SECRET=demo
 export N8N_WEBHOOK_URL="${N8N_WEBHOOK_URL-http://localhost:5679/webhook/skinmap-review}"
