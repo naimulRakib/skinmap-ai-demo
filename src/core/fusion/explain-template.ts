@@ -2,7 +2,7 @@ import type { AiContext } from "@/contracts";
 import type { MetricSource, SkinMetric } from "@/contracts";
 
 /**
- * Deterministic Bengali summary of a SkinState: the offline / safety fallback when Claude is unavailable,
+ * Deterministic Bengali summary of a SkinState: the offline / safety fallback when Gemini is unavailable,
  * rate-limited, refused, or its output fails the gate. Must itself pass validateText() (<=500 chars,
  * >=70% Bengali script, no banned terms), so it avoids numbers and the banned phrase for "diagnosis".
  */

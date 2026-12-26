@@ -17,6 +17,7 @@ export async function ownProfile(page: Page, name = "রিনা") {
   await fillProfile(page, name);
 }
 export async function fillProfile(page: Page, name: string) {
+  await page.locator("#adult-yes").click();
   await page.getByLabel("আপনার নাম").fill(name);
   const pick = (legend: string, n: number) => page.getByRole("group", { name: legend }).getByRole("button").nth(n).click();
   await page.getByRole("group", { name: "প্রধানত কী ঠিক করতে চান?" }).getByRole("button", { name: /ব্রণ/ }).first().click();

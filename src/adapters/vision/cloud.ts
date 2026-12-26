@@ -2,7 +2,7 @@ import { PhotoAnalysisSchema, TRAINING_CONSENT_VERSION, type ContributionMeta, t
 import { localPhotoAnalysis } from "@/core/fusion/photo-template";
 import { CLOUD_PHOTO_CONSENT } from "@/lib/constants";
 
-/** Sends the photo to Claude through our server. Call only after the user agreed. Falls back to the local summary. */
+/** Sends the photo to Gemini through our server. Call only after the user agreed. Falls back to the local summary. */
 export async function analyzeInCloud(photo: Blob, vision: VisionResult, forceOffline: boolean): Promise<PhotoAnalysis> {
   if (!forceOffline) {
     const body = new FormData();

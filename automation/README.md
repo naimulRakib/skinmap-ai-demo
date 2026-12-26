@@ -1,11 +1,11 @@
 # AI, MCP and automation
 
-One rule decides what goes where: **fixed rules raise alarms and set times, Claude explains and prioritises, a doctor decides.**
+One rule decides what goes where: **fixed rules raise alarms and set times, Gemini explains and prioritises, a doctor decides.**
 
 | Layer | Does | Never does |
 |---|---|---|
 | Rules (`src/core`) | Decision state, day schedule, UV alerts, red flags | Guess |
-| Claude | Photo description, Bengali coaching, doctor briefs, choosing which tools to call | Raise an alarm, change products or a patient's routine |
+| Gemini | Photo description, Bengali coaching, doctor briefs, choosing which tools to call | Raise an alarm, change products or a patient's routine |
 | Safety gate (`check_message_safety`) | Blocks diagnosis, cure and prescription claims, after the model has answered | Get skipped by the model |
 | MCP server (`/api/mcp`) | Gives any AI client the app's real data and rules, read-only | Return names, notes or photos |
 | n8n | Runs jobs on time, connects events to people | Hold medical logic |
@@ -32,13 +32,13 @@ It has its own container and data, so it does not touch another n8n on this comp
 | Sun guard | hourly, 5:00-18:00 | Sunscreen reminders from the live UV, also when the app is closed |
 | Clinic morning | 8:00 daily | Who needs review, and photos waiting for an expert label |
 | Urgent review | immediately, when a patient sharing with the clinic needs review | Alert with a portal link |
-| Clinic AI agent | the doctor's question in the n8n chat | Claude + MCP tools + safety gate |
+| Clinic AI agent | the doctor's question in the n8n chat | Gemini + MCP tools + safety gate |
 
 **Try it now:** open sun guard or clinic morning and run it with **Run now**. The message is in the last node's input.
 
 **Turn on Telegram:** make a bot with @BotFather, put `TELEGRAM_USER_CHAT_ID=` and `TELEGRAM_DOCTOR_CHAT_ID=` in `automation/n8n/.env`, run `npm run automation` again, then add the bot token as a credential on the Telegram nodes, enable them and publish the workflow.
 
-**Turn on the AI agent:** add an Anthropic credential to the **Claude** node. It uses `claude-opus-5-6`, which keeps data for up to 30 days at Anthropic.
+**Turn on the AI agent:** add a Google Gemini credential to the **Gemini** node (`gemini-3.8-flash`). Sample patients only: Google's terms do not allow Gemini in clinical practice.
 
 ## Limits
 

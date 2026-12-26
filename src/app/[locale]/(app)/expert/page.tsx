@@ -17,6 +17,7 @@ const bn = (n: number) => n.toLocaleString("bn-BD");
 
 type Change = { action: "add" | "remove" | "pause"; blockId: string; period: "morning" | "evening"; note?: string; nameBn: string };
 type Advice = {
+  views?: { viewer: string; at: number }[];
   consultation: null | {
     id: string; doctor: string; createdAt: string; assessment: string; plan: string;
     messageToPatient?: string; routineChanges: Change[]; followUpDays: number; acceptedAt: string | null;
@@ -147,6 +148,10 @@ export default function ExpertPage() {
             </button>
             <button onClick={unshare} disabled={busy} className="rounded-xl px-3 py-2 text-xs text-navy-500">শেয়ার বন্ধ</button>
           </div>
+          <details id="record-views" className="mt-2 text-sm text-slate-700">
+            <summary className="cursor-pointer py-2 font-medium">কে দেখেছেন ({bn(advice?.views?.length ?? 0)})</summary>
+            {advice?.views?.length ? <ul className="space-y-1 pb-1">{advice.views.map((v) => <li key={`${v.viewer}${v.at}`} className="flex justify-between gap-3"><span>{v.viewer}</span><span className="text-slate-600">{new Date(v.at).toLocaleString("bn-BD", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}</span></li>)}</ul> : <p className="pb-1">এখনো কেউ আপনার রেকর্ড খোলেননি।</p>}
+          </details>
         </div>
       )}
       {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}

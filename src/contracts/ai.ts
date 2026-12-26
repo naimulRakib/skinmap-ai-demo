@@ -46,13 +46,13 @@ export const ExplainRequestSchema = z.object({ context: AiContextSchema });
 export type ExplainRequest = z.infer<typeof ExplainRequestSchema>;
 
 export const AI_FALLBACK_REASONS = [
-  "no_key", "offline", "red_flag", "refusal", "gate_failed", "rate_limited", "error",
+  "no_key", "unpaid", "offline", "red_flag", "refusal", "gate_failed", "rate_limited", "error",
 ] as const;
 
 export const AiResponseSchema = z.object({
   text: z.string().min(1),
-  /** "claude" = model text that passed the safety gate; "template" = deterministic local text */
-  source: z.enum(["claude", "template"]),
+  /** "gemini" = model text that passed the safety gate; "template" = deterministic local text */
+  source: z.enum(["gemini", "template"]),
   reason: z.enum(AI_FALLBACK_REASONS).optional(),
   model: z.string().optional(),
 });

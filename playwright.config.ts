@@ -31,8 +31,8 @@ export default defineConfig({
       env: {
         SKINMAP_DEMO: "true", SKINMAP_REMINDERS: "off", SKINMAP_PUBLIC_URL: `http://localhost:${PORT}`, AI_RATE_LIMIT_PER_10MIN: "500", N8N_WEBHOOK_URL: "",
         SKINMAP_DATA_DIR: data, CLINIC_DATA_DIR: path.join(data, "clinic"), SKINMAP_DATASET_DIR: path.join(data, "dataset"), VISION_SERVICE_URL: `http://127.0.0.1:${VISION}`,
-        // never the real key from .env.local: these tests check the app, `npm run ai:check` checks Claude
-        ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "", ANTHROPIC_USE_PROFILE: "", CLINIC_API_KEY: "",
+        // never the real key from .env.local: these tests check the app, `npm run ai:check` checks Gemini
+        GEMINI_API_KEY: "", GOOGLE_API_KEY: "", CLINIC_API_KEY: "",
         BKASH_BASE_URL: `http://127.0.0.1:${BKASH}/v2/tokenized-checkout`, BKASH_USERNAME: "u", BKASH_PASSWORD: "p", BKASH_APP_KEY: "k", BKASH_APP_SECRET: "s",
       },
     },

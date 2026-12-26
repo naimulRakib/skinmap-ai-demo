@@ -2,7 +2,7 @@ import type { CoachAction, CoachRequest, CoachResponse } from "@/contracts";
 import { peakUv, uvLevel, UV_BN } from "./weather";
 import { bnTime, parseBnTime, toHHMM, toMin } from "./time";
 
-/** Rule-based coach: used without an API key, offline, or when Claude's reply is rejected. Understands a few Bengali commands. */
+/** Rule-based coach: used without an API key, offline, or when Gemini's reply is rejected. Understands a few Bengali commands. */
 export function templateCoach(req: CoachRequest): Pick<CoachResponse, "text" | "actions"> {
   return req.message ? command(req.message) : { text: dayPlan(req), actions: [] };
 }

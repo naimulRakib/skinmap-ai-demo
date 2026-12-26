@@ -9,7 +9,7 @@ import { restoreLocalState } from "@/lib/restore-local";
 import { useAgentStore } from "@/store/agent-store";
 import { useAppStore } from "@/store/app-store";
 import { useDemoStore } from "@/store/demo-store";
-import { C, type Lang } from "./copy";
+import { UI, type Lang } from "./copy";
 
 /**
  * In demo mode one press gives the presenter a ready sample person with premium on and the 90-second guide beside the phone.
@@ -34,5 +34,5 @@ export function OpenApp({ lang }: { lang: Lang }) {
     useDemoStore.getState().startTour();
     router.push("/bn/scan");
   };
-  return <button className="lp-cta" onClick={() => void open()} disabled={busy}>{C[busy ? "opening" : "open"][lang]}</button>;
+  return <button className="lp-cta" onClick={() => void open()} disabled={busy}>{UI[busy ? "opening" : "open"][lang]}</button>;
 }

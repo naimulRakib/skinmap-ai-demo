@@ -43,7 +43,7 @@ const quiet = async <T,>(f: () => Promise<T>) => { const w = vi.spyOn(console, "
 
 it("pays once: 30 days, however often the return page is opened", async () => {
   expect(await createPayment(uid)).toBe(`${base}/pay`);
-  expect(calls.find((c) => c.path === "payment/create")).toMatchObject({ body: { amount: "99.00", currency: "BDT", intent: "sale", callbackURL: "http://localhost:3000/api/payments/bkash/callback" }, headers: { authorization: "tok", "x-app-key": "k" } });
+  expect(calls.find((c) => c.path === "payment/create")).toMatchObject({ body: { amount: "149.00", currency: "BDT", intent: "sale", callbackURL: "http://localhost:3000/api/payments/bkash/callback" }, headers: { authorization: "tok", "x-app-key": "k" } });
   expect(days()).toBe(0);
   expect(await Promise.all([handleCallback(pid(), "success"), handleCallback(pid(), "success")])).toContain("paid");
   expect(await handleCallback(pid(), "success")).toBe("paid");

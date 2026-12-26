@@ -49,7 +49,7 @@ export default function AssistantPage() {
   }, [messages, busy]);
 
   const finish = (res: AiResponse) => {
-    useDemoStore.getState().setAiMode(res.source === "claude" ? "live" : "template");
+    useDemoStore.getState().setAiMode(res.source === "gemini" ? "live" : "template");
     setMessages((m) => [...m, { role: "ai", content: res.text, source: res.source, reason: res.reason }]);
     setBusy(false);
   };
@@ -124,8 +124,8 @@ export default function AssistantPage() {
               {msg.content}
               {msg.role === "ai" && msg.source && (
                 <p className="mt-2 text-[10px] text-navy-400">
-                  {msg.source === "claude"
-                    ? t("sourceClaude")
+                  {msg.source === "gemini"
+                    ? t("sourceModel")
                     : msg.reason === "red_flag"
                       ? t("sourceRedFlag")
                       : `${t("sourceTemplate")} · ${t("templateNote")}`}

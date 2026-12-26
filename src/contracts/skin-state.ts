@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Fused view of camera + probe + weather + check-ins. Input to the decision engine and to Claude. */
+/** Fused view of camera + probe + weather + check-ins. Input to the decision engine and to Gemini. */
 
 export const MetricSourceSchema = z.enum(["sensor", "camera", "fused", "simulated", "self_report"]);
 export type MetricSource = z.infer<typeof MetricSourceSchema>;

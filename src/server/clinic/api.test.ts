@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { fakeGemini } from "@/server/ai/fake-gemini";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -28,8 +28,8 @@ let dir: string;
 beforeAll(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "clinic-api-"));
   process.env.CLINIC_DATA_DIR = dir;
-  delete process.env.ANTHROPIC_API_KEY;
-  delete process.env.ANTHROPIC_AUTH_TOKEN;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GOOGLE_API_KEY;
 });
 afterAll(async () => {
   delete process.env.CLINIC_DATA_DIR;
@@ -128,10 +128,6 @@ describe("doctor AI", () => {
   const nusrat = cohort.find((p) => p.id === "p-nusrat")!;
   const imran = cohort.find((p) => p.id === "p-imran")!;
   const s = (p: typeof nusrat) => summarize(p, []);
-  const fake = (impl: () => unknown) => {
-    const create = vi.fn(async () => impl());
-    return { client: { beta: { messages: { create } } } as unknown as Anthropic, create };
-  };
   const good = { summary: "Barrier damage", trendFindings: [{ finding: "pH rose", evidence: "5.1 -> 6.2" }], concerns: ["TEWL high"], suggestedQuestions: ["Exfoliant use?"], routineSuggestions: [{ action: "pause", blockId: "gentle-exfoliant", period: "evening", rationale: "barrier" }, { action: "add", blockId: "unicorn-serum", period: "evening", rationale: "invented" }], referralNeeded: false, confidence: "medium" };
 
   it("rule-based brief finds the story in the data", () => {
@@ -144,25 +140,21 @@ describe("doctor AI", () => {
     expect(r.referralNeeded).toBe(true);
     expect(r.concerns[0]).toMatch(/বিপদের লক্ষণ/);
   });
-  it("calls Opus with structured output and server-side fallbacks, and drops invented blocks", async () => {
-    const { client, create } = fake(() => ({ stop_reason: "end_turn", model: "claude-opus-5-5", content: [{ type: "text", text: JSON.stringify(good) }] }));
+  it("asks Gemini for structured output without the patient's name, and drops invented blocks", async () => {
+    const { client, sent } = fakeGemini(() => JSON.stringify(good));
     const b = await createDoctorAi({ client }).brief(nusrat, s(nusrat));
-    expect(b.source).toBe("claude");
+    expect(b.source).toBe("gemini");
     expect(b.routineSuggestions.map((r) => r.blockId)).toEqual(["gentle-exfoliant"]);
-    const body = (create.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-    expect(body).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"], output_config: { effort: "medium", format: { type: "json_schema" } } });
-    for (const banned of ["temperature", "top_p", "thinking", "tool_choice"]) expect(body).not.toHaveProperty(banned);
-    expect(JSON.stringify(body.messages)).toContain("pH");
+    expect(sent[0]).toMatchObject({ store: false, response_format: { mime_type: "application/json" }, generation_config: { thinking_level: "medium" } });
+    expect(JSON.stringify(sent[0].input)).toContain("pH");
+    expect(JSON.stringify(sent[0])).not.toContain(nusrat.displayName);
   });
-  it("falls back on refusal, invalid JSON, schema mismatch and SDK errors", async () => {
-    const cases: [() => unknown, string][] = [
-      [() => ({ stop_reason: "refusal", content: [] }), "refusal"],
-      [() => ({ stop_reason: "end_turn", content: [{ type: "text", text: "not json" }] }), "invalid_output"],
-      [() => ({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ summary: 1 }) }] }), "invalid_output"],
-      [() => { throw new Anthropic.APIConnectionError({ message: "down" }); }, "offline"],
+  it("falls back on an empty answer, invalid JSON, schema mismatch and network errors", async () => {
+    const cases: [Parameters<typeof fakeGemini>[0], string][] = [
+      [() => "", "refusal"], [() => "not json", "error"], [() => JSON.stringify({ summary: 1 }), "error"], [() => { throw new TypeError("down"); }, "offline"],
     ];
     for (const [impl, reason] of cases) {
-      const b = await createDoctorAi({ client: fake(impl).client }).brief(nusrat, s(nusrat));
+      const b = await createDoctorAi({ client: fakeGemini(impl).client }).brief(nusrat, s(nusrat));
       expect(b.source).toBe("rules");
       expect(b.fallbackReason).toBe(reason);
     }

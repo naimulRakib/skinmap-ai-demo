@@ -32,16 +32,16 @@ describe("client adapter never throws", () => {
     expect((await askChat(chatBody)).source).toBe("template");
   });
   it("passes a valid server answer through", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ text: "উত্তর", source: "claude" })));
-    expect(await askChat(chatBody)).toEqual({ text: "উত্তর", source: "claude" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ text: "উত্তর", source: "gemini" })));
+    expect(await askChat(chatBody)).toEqual({ text: "উত্তর", source: "gemini" });
   });
 });
 
 describe("route handlers (no credentials in the test environment)", () => {
   const post = (body: unknown) => new Request("http://x/api/ai", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
   it("chat: validates input and answers from templates without a key", async () => {
-    delete process.env.ANTHROPIC_API_KEY;
-    delete process.env.ANTHROPIC_AUTH_TOKEN;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_API_KEY;
     expect((await chatRoute(post("not json"))).status).toBe(400);
     expect((await chatRoute(post({ messages: [], context: empty }))).status).toBe(400);
     expect((await chatRoute(post({ messages: [{ role: "user", content: "x".repeat(501) }], context: empty }))).status).toBe(400);

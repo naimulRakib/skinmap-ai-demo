@@ -16,6 +16,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const me = useSession((s) => s.me);
   const [form, setForm] = useState(false);
+  const [adult, setAdult] = useState(false);
   const signedIn = me?.user?.role === "user";
 
   const save = async (d: ProfileDraft) => {
@@ -31,7 +32,16 @@ export default function OnboardingPage() {
     <div className="p-6 pt-10">
       <h1 className="font-display text-2xl font-bold text-navy-950">আপনার ত্বক সম্পর্কে বলুন</h1>
       <p className="mb-6 mt-1 text-sm text-slate-600">এই উত্তরগুলো থেকে আপনার প্রথম রুটিন তৈরি হবে। পরে বদলানো যাবে।</p>
-      <ProfileForm submitLabel="আমার রুটিন তৈরি করুন" onSubmit={save} />
+      {adult ? <ProfileForm submitLabel="আমার রুটিন তৈরি করুন" onSubmit={save} /> : (
+        <div className="rounded-2xl border border-surface-200 bg-white p-5">
+          <p className="font-semibold text-navy-950">আপনার বয়স কি ১৮ বছর বা তার বেশি?</p>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">স্কিনম্যাপ এখন শুধু প্রাপ্তবয়স্কদের জন্য। বয়স কম হলে বাবা-মায়ের সঙ্গে ডাক্তারের কাছে যান।</p>
+          <div className="mt-4 flex gap-2">
+            <Link href="/bn" className="flex flex-1 items-center justify-center rounded-xl bg-surface-100 text-sm text-slate-700">না</Link>
+            <button id="adult-yes" onClick={() => setAdult(true)} className="flex-1 rounded-xl bg-teal-600 text-sm font-semibold text-white">হ্যাঁ, ১৮ বা বেশি</button>
+          </div>
+        </div>
+      )}
     </div>
   );
   return (

@@ -91,7 +91,7 @@ export const AccountStateSchema = z.object({
       doneTasks: z.array(z.string().max(60)).max(200),
       moved: z.record(z.string().max(60), z.number().int().min(0).max(1439)),
       notified: z.array(z.string().max(70)).max(400),
-      plan: z.object({ text: z.string().max(2000), source: z.enum(["claude", "template"]) }).nullable(),
+      plan: z.object({ text: z.string().max(2000), source: z.enum(["gemini", "template"]) }).nullable(),
     }),
     cloudPhotoConsent: z.string().max(40).nullable(),
     contributorId: z.string().max(40).nullable(),

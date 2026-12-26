@@ -216,7 +216,7 @@ function Consult({ patientId, blocks, routine, onSent }: { patientId: string; bl
         {brief && (
           <div className="mt-3 space-y-3 text-sm">
             <p className="text-xs text-[#666666]">
-              {brief.source === "claude" ? `Claude (${brief.model})` : "নিয়মভিত্তিক সারাংশ (Claude এখন যুক্ত নেই)"}, ভরসা: {CONFIDENCE[brief.confidence]}
+              {brief.source === "gemini" ? `Gemini (${brief.model})` : "নিয়মভিত্তিক সারাংশ (Gemini এখন যুক্ত নেই)"}, ভরসা: {CONFIDENCE[brief.confidence]}
               {brief.referralNeeded && <span className="ml-2 font-semibold text-[#a11d1e]">সরাসরি দেখা দরকার</span>}
             </p>
             <p>{brief.summary}</p>

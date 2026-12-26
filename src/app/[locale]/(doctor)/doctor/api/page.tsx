@@ -10,7 +10,7 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET", "/api/v1/stats", "সব রোগীর পরিসংখ্যান"],
   ["GET", "/api/v1/patients/{id}/consultations", "আগের পরামর্শ"],
   ["POST", "/api/v1/patients/{id}/consultations", "পরামর্শ জমা (রুটিনের পরিবর্তন কার্যকর হয়)"],
-  ["POST", "/api/v1/patients/{id}/ai-brief", "এআইয়ের সারাংশ (Claude, না থাকলে নিয়মভিত্তিক)"],
+  ["POST", "/api/v1/patients/{id}/ai-brief", "এআইয়ের সারাংশ (Gemini, না থাকলে নিয়মভিত্তিক)"],
   ["GET", "/api/v1/patients/{id}/advice", "রোগীর অ্যাপে দেখানো শেষ পরামর্শ"],
   ["POST", "/api/v1/share", "সম্মতি নিয়ে রোগীর অ্যাপ তথ্য পাঠায় (শুধু সংখ্যা)"],
   ["GET", "/api/v1/blocks", "রুটিনের সব উপাদান"],

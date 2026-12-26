@@ -26,7 +26,7 @@ import { getWeather } from "@/server/weather/service";
 const CITY_IDS = BANGLADESH_CITIES.map((c) => c.id) as [string, ...string[]];
 const city = z.enum(CITY_IDS).default("dhaka");
 const patientId = z.string().min(1).max(64).describe("Patient id from list_patients");
-const briefs = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 }); // each brief can be a paid Claude call
+const briefs = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 }); // each brief can be a paid Gemini call
 
 const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data) }] });
 const fail = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
@@ -69,7 +69,7 @@ export function createMcpServer(viewer: Viewer) {
   });
 
   server.registerTool("get_doctor_brief", {
-    description: "Decision-support brief for the doctor: findings with evidence, concerns, questions to ask. source says whether Claude or fixed rules wrote it.",
+    description: "Decision-support brief for the doctor: findings with evidence, concerns, questions to ask. source says whether Gemini or fixed rules wrote it.",
     inputSchema: { patient_id: patientId },
     annotations: { ...read, openWorldHint: true },
   }, async ({ patient_id }) => {

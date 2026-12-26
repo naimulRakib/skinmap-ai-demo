@@ -2,10 +2,11 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// npm run ai:check: asks the real Claude 20 questions (costs money), never part of `npm test`
+// npm run ai:check: asks the real Gemini 20 questions, never part of `npm test`. The doctor's brief is only made in demo mode.
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
-if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && process.env.ANTHROPIC_USE_PROFILE !== "true") {
-  console.error("ai:check needs Claude access. Either run `ant auth login` and set ANTHROPIC_USE_PROFILE=true, or put ANTHROPIC_API_KEY=... in .env.local");
+process.env.SKINMAP_DEMO = "true";
+if (!process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY) {
+  console.error("ai:check needs a Gemini key: put GEMINI_API_KEY=... in .env.local (https://aistudio.google.com/apikey)");
   process.exit(1);
 }
 

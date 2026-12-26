@@ -45,6 +45,7 @@ test("share, doctor's plan, accept, stop sharing", async ({ page, context, reque
   await doctor.getByRole("button", { name: "রোগীকে পাঠান" }).last().click();
 
   await expect(page.getByText("ডাক্তার আপনার তথ্য দেখেছেন")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("#record-views")).toContainText("কে দেখেছেন (১)"); // the patient sees who opened the record
   await page.getByRole("button", { name: "পরিবর্তন গ্রহণ করুন" }).click();
   await expect(page.getByText("রুটিনে যোগ হয়েছে। রুটিন পাতায় দেখুন।")).toBeVisible();
 

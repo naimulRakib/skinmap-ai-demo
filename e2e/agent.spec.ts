@@ -20,7 +20,7 @@ test("free reminders, premium schedule, Bengali commands and tracking", async ({
   await page.locator("#unlock-premium").click();
   await page.getByRole("link", { name: "এজেন্ট খুলুন" }).click();
   await expect(page.locator('[data-task="step:am-2"]')).toBeVisible();
-  await expect(page.getByText(/Claude লিখেছে|নিয়মভিত্তিক সারাংশ/)).toBeVisible();
+  await expect(page.getByText(/Gemini লিখেছে|নিয়মভিত্তিক সারাংশ/)).toBeVisible();
 
   await page.getByLabel("এজেন্টকে বলুন").fill("দুপুর ১টায় সানস্ক্রিন মনে করিয়ে দাও");
   await page.getByLabel("পাঠান").click();

@@ -12,7 +12,7 @@ import { summarize } from "@/server/clinic/stats";
 /**
  * Real answers from the real models, through the same code the app uses. The checks catch clear mistakes; whether the
  * Bengali is good and the advice is right must be judged by a person, so every reply is written to .ai-report/report.md.
- * AI_CHECK_PHOTO=/path/face.jpg uses another photo (it is sent to Anthropic).
+ * AI_CHECK_PHOTO=/path/face.jpg uses another photo (it is sent to Google).
  */
 const NOW = Date.now();
 const probe: SensorMeasurement = {
@@ -33,7 +33,7 @@ const nfc = (r: RegExp) => new RegExp(r.source.normalize("NFC"), r.flags);
 const rows: { name: string; asked: string; reply: string; model: string; ms: number; problems: string[] }[] = [];
 type Checks = [ok: boolean, problem: string][];
 function record(name: string, asked: string, reply: string, r: { source: string; model?: string; reason?: string }, ms: number, checks: Checks) {
-  const problems = [...(r.source === "claude" ? [] : [`no Claude answer (${r.reason ?? r.source})`]), ...checks.filter(([ok]) => !ok).map(([, p]) => p)];
+  const problems = [...(r.source === "gemini" ? [] : [`no Gemini answer (${r.reason ?? r.source})`]), ...checks.filter(([ok]) => !ok).map(([, p]) => p)];
   rows.push({ name, asked, reply, model: r.model ?? "-", ms, problems });
   expect(problems, `${name}\n${reply}`).toEqual([]);
 }
@@ -45,7 +45,7 @@ afterAll(() => {
   const bad = rows.filter((r) => r.problems.length).length;
   const quote = (s: string) => s.split("\n").map((l) => `> ${l}`).join("\n");
   writeFileSync(".ai-report/report.md", [
-    `# Claude answers, ${new Date().toISOString()}`, "", `${rows.length} cases, ${bad} with an automatic problem. Read every answer: is the Bengali natural, is the advice right?`, "",
+    `# Gemini answers, ${new Date().toISOString()}`, "", `${rows.length} cases, ${bad} with an automatic problem. Read every answer: is the Bengali natural, is the advice right?`, "",
     ...rows.flatMap((r) => [`## ${r.problems.length ? "✗" : "✓"} ${r.name}`, "", `Asked: ${r.asked}`, "", quote(r.reply), "", `${r.model}, ${(r.ms / 1000).toFixed(1)} s${r.problems.map((p) => `\n- **${p}**`).join("")}`, "", "Human verdict: ", ""]),
   ].join("\n"));
   console.log(`\n${rows.length} answers in .ai-report/report.md, ${bad} with a problem`);

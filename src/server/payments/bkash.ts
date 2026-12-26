@@ -21,7 +21,7 @@ export const bkashSimulated = () => ["127.0.0.1", "localhost"].includes(new URL(
 export const PREMIUM_DAYS = 30;
 /** Price in taka with two decimals. */
 export function premiumPrice(): string {
-  const n = Number(process.env.SKINMAP_PREMIUM_BDT || 99);
+  const n = Number(process.env.SKINMAP_PREMIUM_BDT || 149);
   if (!Number.isFinite(n) || n < 1 || n > 10_000) throw new Error("SKINMAP_PREMIUM_BDT must be an amount in taka");
   return n.toFixed(2);
 }

@@ -55,7 +55,7 @@ export default function AgentPage() {
 
   const makePlan = useCallback(async () => {
     const res = await ask(null);
-    useDemoStore.getState().setAiMode(res.source === "claude" ? "live" : "template");
+    useDemoStore.getState().setAiMode(res.source === "gemini" ? "live" : "template");
     updateDay(day, () => ({ plan: { text: res.text, source: res.source } }));
   }, [ask, day, updateDay]);
 
@@ -76,7 +76,7 @@ export default function AgentPage() {
     const res = await ask(q);
     const changes = res.actions.map((a) => describe(a, tasks));
     applyActions(day, res.actions);
-    useDemoStore.getState().setAiMode(res.source === "claude" ? "live" : "template");
+    useDemoStore.getState().setAiMode(res.source === "gemini" ? "live" : "template");
     setTurn({ q, res, changes });
     setBusy(false);
   };
@@ -129,7 +129,7 @@ export default function AgentPage() {
             <button onClick={() => void makePlan()} aria-label="পরিকল্পনা নতুন করে লিখুন" className="-my-2 -mr-2 flex items-center justify-center text-teal-700"><RefreshCw size={16} /></button>
           </div>
           <p className="text-sm leading-relaxed text-teal-900">{agent.todayLog.plan?.text ?? "পরিকল্পনা তৈরি হচ্ছে…"}</p>
-          {agent.todayLog.plan && <p className="mt-1 text-[11px] text-teal-700">{agent.todayLog.plan.source === "claude" ? "Claude লিখেছে" : "নিয়মভিত্তিক সারাংশ"}</p>}
+          {agent.todayLog.plan && <p className="mt-1 text-[11px] text-teal-700">{agent.todayLog.plan.source === "gemini" ? "Gemini লিখেছে" : "নিয়মভিত্তিক সারাংশ"}</p>}
 
           <div className="mt-3 border-t border-teal-200 pt-3" aria-live="polite">
             {turn && (

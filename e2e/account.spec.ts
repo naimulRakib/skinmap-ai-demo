@@ -9,6 +9,7 @@ test("own answers make an own routine, and the account carries it to another pho
   await expect(page.getByText("রিনা").first()).toBeVisible();
   await shot(page, "own-home");
   await page.goto("/bn/routine");
+  await page.getByRole("button", { name: /^রাত/ }).click(); // the page opens on morning or night by the clock
   await expect(page.getByText("স্যালিসিলিক এসিড ২%").first()).toBeVisible(); // acne
   await page.getByRole("button", { name: /^সকাল/ }).click();
   await expect(page.getByText(gel).first()).toBeVisible(); // oily

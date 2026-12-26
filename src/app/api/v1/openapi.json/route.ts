@@ -31,7 +31,7 @@ export async function GET() {
         get: { summary: "Consultation history", parameters: [idParam], responses: { 200: ok("Consultations", { type: "object", properties: { consultations: { type: "array", items: ref("Consultation") } } }) } },
         post: { summary: "Record a consultation (routine changes are applied)", parameters: [idParam], requestBody: { required: true, content: { "application/json": { schema: ref("ConsultationCreate") } } }, responses: { 201: ok("Created", { type: "object", properties: { consultation: ref("Consultation") } }), 400: { description: "Invalid" } } },
       },
-      "/api/v1/patients/{id}/ai-brief": { post: { summary: "AI decision-support brief (Claude, or rule-based offline)", parameters: [idParam], responses: { 200: ok("Brief", { type: "object", properties: { brief: ref("DoctorBrief") } }) } } },
+      "/api/v1/patients/{id}/ai-brief": { post: { summary: "AI decision-support brief (Gemini, or rule-based offline)", parameters: [idParam], responses: { 200: ok("Brief", { type: "object", properties: { brief: ref("DoctorBrief") } }) } } },
       "/api/v1/patients/{id}/advice": { get: { summary: "Latest consultation, as shown in the patient app", parameters: [idParam], responses: { 200: ok("Advice", { type: "object" }) } } },
       "/api/v1/consultations/{cid}/accept": { post: { summary: "Patient accepted the doctor's plan", parameters: [{ name: "cid", in: "path", required: true, schema: { type: "string" } }], responses: { 200: ok("Accepted", { type: "object" }) } } },
       "/api/v1/stats": { get: { summary: "Cohort statistics", responses: { 200: ok("Stats", { type: "object", properties: { stats: ref("CohortStats") } }) } } },

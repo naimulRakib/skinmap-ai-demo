@@ -33,6 +33,8 @@ const MIGRATIONS = [
      item_id TEXT NOT NULL, version TEXT NOT NULL, reviewer_id TEXT NOT NULL REFERENCES users(id), verdict TEXT NOT NULL CHECK (verdict IN ('approved','changes')),
      comment TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, version, reviewer_id));
    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  `CREATE TABLE record_views (patient_id TEXT NOT NULL, viewer TEXT NOT NULL, at INTEGER NOT NULL);
+   CREATE INDEX record_views_patient ON record_views(patient_id, at);`,
 ];
 
 // route handlers and the reminder timer are separate bundles in one process: share the connection

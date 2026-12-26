@@ -4,7 +4,7 @@ test("3D probe page: every scene opens, zones and signals can be picked, all in 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/bn");
-  await page.getByRole("link", { name: "প্রোবটি 3D-তে দেখুন" }).first().click();
+  await page.getByRole("link", { name: "সেন্সর 3D-তে দেখুন" }).first().click();
   await expect(page.locator('[data-state="ready"]')).toBeVisible({ timeout: 25_000 });
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toContainText("মুখে ধরলেই");

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "মুখের ছবি, ত্বকের সেন্সর আর আবহাওয়া মিলিয়ে বাংলায় দিনের যত্ন সাজায়, দরকারে ডাক্তারের কাছে পাঠায়।",
 };
 
-/** The public front page. The app itself starts at /bn/onboarding. */
+/** The public front page: the investor deck as slides. The app itself starts at /bn/onboarding. */
 export default function LandingPage() {
   return <div className={anek.variable}><Landing /></div>;
 }

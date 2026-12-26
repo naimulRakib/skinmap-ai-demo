@@ -34,30 +34,24 @@
       }
     },
     {
-      "id": "claude",
-      "name": "Claude",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.6,
+      "id": "gemini",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
       "position": [
         140,
         220
       ],
       "parameters": {
-        "model": {
-          "__rl": true,
-          "mode": "id",
-          "value": "claude-opus-5-6"
-        },
+        "modelName": "models/gemini-3.8-flash",
         "options": {
-          "thinkingMode": "adaptive",
-          "effort": "medium",
-          "maxTokensToSample": 8000
+          "maxOutputTokens": 8000
         }
       },
       "credentials": {
-        "anthropicApi": {
-          "id": "skinmapAnthropic",
-          "name": "SkinMap Claude"
+        "googlePalmApi": {
+          "id": "skinmapGemini",
+          "name": "SkinMap Gemini"
         }
       }
     },
@@ -152,7 +146,7 @@
         -280
       ],
       "parameters": {
-        "content": "## Clinic AI agent\nClaude picks which SkinMap MCP tools to call, then a fixed safety gate checks the answer. All tools are read-only.\n\nNeeds an Anthropic credential on the Claude node. Try: আজ কোন রোগীকে আগে দেখব, কেন?",
+        "content": "## Clinic AI agent\nGemini picks which SkinMap MCP tools to call, then a fixed safety gate checks the answer. All tools are read-only.\n\nNeeds a Google Gemini credential on the Gemini node. Sample patients only. Try: আজ কোন রোগীকে আগে দেখব, কেন?",
         "height": 220,
         "width": 420
       }
@@ -192,17 +186,6 @@
         ]
       ]
     },
-    "Claude": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Clinic agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Chat memory": {
       "ai_memory": [
         [
@@ -220,6 +203,17 @@
           {
             "node": "Clinic agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clinic agent",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]

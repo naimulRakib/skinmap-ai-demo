@@ -21,5 +21,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       }),
     },
     routine: describeRoutine(p),
+    views: clinic.views(id),
   });
 }

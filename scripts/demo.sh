@@ -77,6 +77,7 @@ echo "  vision models: $models"
 echo "  doctor portal: http://localhost:$PORT/bn/doctor   ·   API: curl -H \"x-api-key: ${CLINIC_API_KEY:-demo-clinic-key}\" http://localhost:$PORT/api/v1/stats"
 echo "  expert labelling: http://localhost:$PORT/bn/label   ·   demo button, or an expert account approved by an admin"
 echo "  admin:         http://localhost:$PORT/bn/admin   ·   $(grep -E "login:|password:" "$ADMIN" 2>/dev/null | tr -s " " | tr "\n" " ")"
-echo "  Claude Code on this data (uses your Claude plan, no API key):  SKINMAP_URL=http://localhost:$PORT claude"
+echo "  Any MCP assistant on this data, e.g. Claude Code:  SKINMAP_URL=http://localhost:$PORT claude"
+echo "  $(node --no-warnings scripts/ai-status.mts)"
 echo "  press D in the app for the Demo Director · logs in $LOGS · Ctrl-C to stop"
 wait

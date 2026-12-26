@@ -13,7 +13,7 @@ export interface AgentDay {
   /** "taskId@minute" already announced */
   notified: string[];
   /** today's plan text from the coach */
-  plan: { text: string; source: "claude" | "template" } | null;
+  plan: { text: string; source: "gemini" | "template" } | null;
 }
 export const emptyDay = (day: string): AgentDay => ({ day, doneTasks: [], moved: {}, notified: [], plan: null });
 export const MAX_CUSTOM = 10;

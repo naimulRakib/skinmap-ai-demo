@@ -61,7 +61,7 @@ const point = async (page: Page, sel: ReturnType<Page["locator"]>, click = true)
   if (click) await sel.click();
 };
 const glide = (page: Page, sel: string, offset = 0, ms = 1100) => page.evaluate(([sel, offset, ms]) => new Promise<void>((done) => {
-  document.documentElement.style.scrollBehavior = "auto";
+  document.documentElement.style.scrollBehavior = "auto"; document.documentElement.style.scrollSnapType = "none";
   let box: Element | null = document.querySelector(sel as string); const el = box!;
   while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
   const root = box ?? document.scrollingElement!, from = root.scrollTop, top = box ? box.getBoundingClientRect().top : 0, to = from + el.getBoundingClientRect().top - top - (offset as number), t0 = performance.now();
@@ -76,26 +76,28 @@ const say2 = (s: Plan) => (s.cues[1]?.from ?? s.start) - s.start;
 const wide = async (c?: BrowserContext) => { const b = c ? null : await chromium.launch({ channel: "chromium", args: GPU }); const ctx = c ?? (await b!.newContext({ ...SCREEN, locale: "bn-BD" })); await ctx.addInitScript(cursor); return { page: await ctx.newPage(), close: async () => { await b?.close(); } }; };
 
 async function filmPage() {
-  const list = wants("hero", "problem", "business", "market", "trial", "safety", "end"); if (!list.length) return;
+  const list = wants("hero", "problem", "trial", "funding", "business", "market", "safety", "end"); if (!list.length) return;
   const { page, close } = await wide();
   for (const s of list) {
     await page.goto(`${BASE}/bn`, { waitUntil: "networkidle" });
     const [ai, world] = [page.locator(".lp-pick button").nth(0), page.locator(".lp-pick button").nth(1)];
     const jump = (sel: string) => glide(page, sel, 0, 1);
     if (s.shot === "hero") { await world.click(); await film(page, s, async (at) => { await at(say2(s) + 0.4); await point(page, world); await at(say2(s) + 4); await point(page, ai); }); }
-    if (s.shot === "problem") await film(page, s, async (at) => { await at(0.2); await glide(page, "#problem", 0); await at(say2(s) - 0.5); await glide(page, ".lp-two", 24); });
-    if (s.shot === "business") {
-      await jump("#business"); await page.getByRole("slider").fill("1000");
-      await film(page, s, async (at) => {
-        await at(1.2); await point(page, page.locator(".lp-biz tbody tr").first(), false);
-        await at(say2(s) - 0.4); await point(page, page.getByRole("slider"), false);
-        for (let u = 1; u <= 20; u++) { await page.getByRole("slider").fill(String(u * 1000)); const b = (await page.getByRole("slider").boundingBox())!; await page.mouse.move(b.x + 10 + (b.width - 20) * (u - 1) / 99, b.y + b.height / 2); await page.waitForTimeout(70); }
-      });
-    }
-    if (s.shot === "market") { await jump("#business"); await film(page, s, async (at) => { await at(0.1); await glide(page, ".lp-steps", 250); for (const i of [0, 1, 2]) { await at(1.4 + i * 1.7); await point(page, page.locator(".lp-steps h3").nth(i), false); } }); }
-    if (s.shot === "trial") { await jump(".lp-steps"); await film(page, s, async (at) => { await at(0.1); await glide(page, "#trial"); await at(4); await point(page, page.locator("#trial li").nth(2), false); }); }
-    if (s.shot === "safety") { await jump("#trial"); await film(page, s, async (at) => { await at(0.1); await glide(page, "#safety"); await at(4); await point(page, page.locator(".lp-status h3").nth(2), false); }); }
-    if (s.shot === "end") await film(page, s, async (at) => { await at(2.6); await point(page, world); });
+    if (s.shot === "problem") await film(page, s, async (at) => { await at(0.2); await glide(page, "#problem", 0); await at(3); await point(page, page.locator(".lp-key").nth(1), false); await at(say2(s)); await point(page, page.locator(".lp-facts dt").nth(2), false); });
+    // the slide before, one press, then the point being made
+    const turn = async (from: string, to: string, then: (at: (t: number) => Promise<void>) => Promise<void>) => { await jump(from); await film(page, s, async (at) => { await at(0.1); await glide(page, to, 0, 700); await then(at); }); };
+    if (s.shot === "trial") { await jump("#phase1"); await film(page, s, async (at) => { await at(3); await point(page, page.locator("#phase1 .lp-stages li").nth(1), false); await at(6); await point(page, page.locator("#phase1 .lp-next h3"), false); }); }
+    if (s.shot === "funding") await turn("#phase1", "#funding", async (at) => { await at(1.6); await point(page, page.locator("#funding .lp-sum"), false); await at(3.6); await point(page, page.locator(".lp-grants dt").first(), false); });
+    if (s.shot === "business") { await page.getByRole("slider").fill("0"); await turn("#funding", "#business", async (at) => {
+      await at(2.4); await point(page, page.locator(".streams dt").nth(1), false);
+      await at(say2(s)); await point(page, page.locator("#business .lp-strong"), false);
+      await at(say2(s) + 1.6); await point(page, page.getByRole("slider"), false);
+      const b = (await page.getByRole("slider").boundingBox())!;
+      for (let u = 1; u <= 20; u++) { await page.getByRole("slider").fill(String(u * 50)); await page.mouse.move(b.x + 8 + (b.width - 16) * u * 50 / 5000, b.y + b.height / 2); await page.waitForTimeout(60); }
+    }); }
+    if (s.shot === "market") await turn("#business", "#scale", async (at) => { for (const i of [0, 2, 3]) { await at(1 + (i ? i - 1 : 0) * 1.2); await point(page, page.locator(".lp-road h3").nth(i), false); } });
+    if (s.shot === "safety") await turn("#scale", "#safety", async (at) => { await at(3.4); await point(page, page.locator("#safety h3").nth(4), false); });
+    if (s.shot === "end") await turn("#safety", "#ask", async (at) => { await at(2.6); await point(page, page.locator(".lp-want b"), false); });
   }
   await close();
 }
@@ -167,8 +169,8 @@ async function paint() {
   await p.goto(`${BASE}/bn`, { waitUntil: "networkidle" });
   const font = await p.locator(".lp").evaluate((e) => getComputedStyle(e).fontFamily);
   const draw = async (html: string, w: number, h: number, file: string) => { await p.setViewportSize({ width: w, height: h }); await p.evaluate(async ([html, font]) => { document.body.innerHTML = html; document.body.style.cssText = `margin:0;background:transparent;overflow:hidden;font-family:${font}`; document.documentElement.style.background = "transparent"; await document.fonts.ready; }, [html, font]); await p.waitForTimeout(60); await p.screenshot({ path: file, omitBackground: true }); };
-  for (const s of plan) for (const [i, c] of s.cues.entries()) await draw(`<div style="box-sizing:border-box;width:${W}px;height:${BAND}px;background:#2b180f;color:#fff;display:grid;grid-template-columns:170px 1fr 170px;align-items:center;padding:0 32px"><span style="color:#f2b01e;font-size:26px;font-weight:600">${s.part}</span><p style="margin:0;text-align:center;font-size:42px;line-height:1.35;font-weight:600;text-wrap:balance">${c.text}</p><span style="color:#cbb09c;font-size:19px;line-height:1.35;text-align:right">${s.part === "অ্যাপ" ? "আঁকা মুখ, নমুনা তথ্য" : ""}</span></div>`, W, BAND, `${TMP}/cap-${s.shot}-${i}.png`);
-  for (const [id, [h, items]] of Object.entries(SIDE)) await draw(`<svg width="${W}" height="${H}" style="position:absolute;inset:0"><defs><mask id="m"><rect width="100%" height="100%" fill="#fff"/><rect x="${PH.x}" y="${PH.y}" width="${PH.w}" height="${PH.h}" rx="44" fill="#000"/></mask></defs><rect width="100%" height="100%" fill="#47291a" mask="url(#m)"/><rect x="${PH.x - 6}" y="${PH.y - 6}" width="${PH.w + 12}" height="${PH.h + 12}" rx="50" fill="none" stroke="#1c100a" stroke-width="14"/></svg><div style="position:absolute;left:130px;top:0;height:${H}px;width:960px;display:flex;flex-direction:column;justify-content:center;color:#fff"><h1 style="margin:0;font-size:76px;line-height:1.2;font-weight:750;font-stretch:112%;text-wrap:balance">${h}</h1><ul style="margin:36px 0 0;padding:0;list-style:none;font-size:34px;line-height:1.4;color:#f7e6d6">${items.map((x) => `<li style="margin-top:18px;padding-left:28px;border-left:5px solid #f2b01e">${x}</li>`).join("")}</ul></div>`, W, H, `${TMP}/side-${id}.png`);
+  for (const s of plan) for (const [i, c] of s.cues.entries()) await draw(`<div style="box-sizing:border-box;width:${W}px;height:${BAND}px;background:#0f3a36;color:#fff;display:grid;grid-template-columns:170px 1fr 170px;align-items:center;padding:0 32px"><span style="color:#ffd166;font-size:26px;font-weight:600">${s.part}</span><p style="margin:0;text-align:center;font-size:42px;line-height:1.35;font-weight:600;text-wrap:balance">${c.text}</p><span style="color:#b9d8d1;font-size:19px;line-height:1.35;text-align:right">${s.part === "অ্যাপ" ? "আঁকা মুখ, নমুনা তথ্য" : ""}</span></div>`, W, BAND, `${TMP}/cap-${s.shot}-${i}.png`);
+  for (const [id, [h, items]] of Object.entries(SIDE)) await draw(`<svg width="${W}" height="${H}" style="position:absolute;inset:0"><defs><mask id="m"><rect width="100%" height="100%" fill="#fff"/><rect x="${PH.x}" y="${PH.y}" width="${PH.w}" height="${PH.h}" rx="44" fill="#000"/></mask></defs><rect width="100%" height="100%" fill="#1c6b63" mask="url(#m)"/><rect x="${PH.x - 6}" y="${PH.y - 6}" width="${PH.w + 12}" height="${PH.h + 12}" rx="50" fill="none" stroke="#0b2b28" stroke-width="14"/></svg><div style="position:absolute;left:130px;top:0;height:${H}px;width:960px;display:flex;flex-direction:column;justify-content:center;color:#fff"><h1 style="margin:0;font-size:76px;line-height:1.2;font-weight:750;font-stretch:112%;text-wrap:balance">${h}</h1><ul style="margin:36px 0 0;padding:0;list-style:none;font-size:34px;line-height:1.4;color:#e2f2ee">${items.map((x) => `<li style="margin-top:18px;padding-left:28px;border-left:5px solid #ffd166">${x}</li>`).join("")}</ul></div>`, W, H, `${TMP}/side-${id}.png`);
   await b.close();
 }
 

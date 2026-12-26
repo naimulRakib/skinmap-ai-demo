@@ -18,8 +18,9 @@ or copy the folder from a machine that has them. Without them the scan still wor
 
 The synthetic face set for the labelling page also needs `ml/.venv` (see `ml/README.md`).
 
-**Claude.** Without an API key the app answers from its own Bengali rules and says so. A Claude Pro plan does not include API access;
-that is a separate, pay-as-you-go Console account. The Pro plan does cover Claude Code, which is how section 3b shows Claude live.
+**Gemini.** Make a key at https://aistudio.google.com/apikey and put `GEMINI_API_KEY=...` in `.env.local`; `npm run ai:status` says whether it works.
+Without a key the app answers from its own Bengali rules and says so. A free key is enough for the assistant, the day agent and the doctor's brief on
+sample patients. Google may use what a free key sends, so face photos go out only with billing on and `GEMINI_PAID=true`.
 
 ## 2. Start
 
@@ -37,11 +38,12 @@ On a projector the app is shown inside a phone frame. Press **D** for the Demo D
 
 - **Words, clicks and answers to likely questions:** `pitch/PITCH.md` (Bengali). Change a line in `pitch/pitch.json`, not there.
 - **Film with the words as subtitles:** `npm run pitch` while the demo runs on port 3100 (after `npm run demo:reset`). Writes `pitch/skinmap-pitch.mp4` and `.srt`; takes about two minutes. It is silent: speak over it, or play it if the live demo fails.
-- **Route:** `/bn` (problem) → **প্রোবটি 3D-তে দেখুন** `/bn/probe` (arrow keys change the scene) → **অ্যাপ খুলুন** (sample person, premium on, 90-second guide beside the phone) → **শেষ, ব্যবসার অংশে ফিরুন**.
+- **Route:** `/bn` (the investor deck as 17 slides: arrow keys or a clicker, the name at the bottom opens the list) → **সেন্সর 3D-তে দেখুন** `/bn/probe` (arrow keys change the scene) → **অ্যাপ খুলুন** (sample person, premium on, 90-second guide beside the phone) → **শেষ, স্লাইডে ফিরুন** (opens Phase 1; then right arrow to budget, business, scaling, safety, the ask).
+- The pictures on the app slide come from the running app: `npm run deck:shots` takes them again. The deck's source is `src/components/landing/copy.ts`.
 - Open `/bn/probe` and start one scan before the judges arrive, so the 3D and face models are already loaded.
 - If the scan has not finished after 15 seconds, press the next step and carry on. For a judge who does not read Bengali, the front page has an **English** button.
 
-Which part answers which criterion: impact = সমস্যা + নিরাপত্তা, innovation and technical = the probe, নতুন কী and the app, business and scalability = ব্যবসা, presentation = this route.
+Which part answers which criterion: impact = slides 2, 3, 15; innovation and technical = 5, 6, 7, 8 and the app; business and scalability = 9 to 14; presentation = this route.
 
 ## 3. The 6-minute script (patient app, then doctor portal)
 
@@ -71,7 +73,7 @@ Which part answers which criterion: impact = সমস্যা + নিরা�
 | Dermatologists' review | 19 items; two fictional doctors have voted | Banner on the review page, "ডেমো যাচাই" in the app |
 | Consented face photos | 298 drawn faces with two simulated experts | "SYNTHETIC" on each picture, notice on the page |
 | Training the Bangladeshi model | Really run on the drawn faces, with really measured results | Under the result table |
-| Claude API | Rule-based Bengali answers | "নিয়মভিত্তিক সারাংশ" |
+| Gemini, when no key is set | Rule-based Bengali answers | "নিয়মভিত্তিক সারাংশ" |
 
 Reminders with the app closed are **real** (needs internet and Chrome). Switch notifications on before the judges arrive: Chrome took about 30 seconds to connect the first time, and the page shows when it is ready.
 
@@ -85,10 +87,9 @@ Reminders with the app closed are **real** (needs internet and Chrome). Switch n
 | 2:40 | `/bn/doctor/review` as demo doctor → **Approve** on "Warning signs" | Two approvals turn it to Reviewed. If the text changes, it goes back to draft. |
 | 3:10 | `/bn/label` as demo expert → label the open photo | Two blind opinions per photo, targets per skin tone, then training. |
 | 3:50 | Point at **ট্রেনিংয়ের মহড়া** | The whole process works. How good it is on real skin is unknown until real photos exist. |
-| 4:20 | In a terminal: `cd skinmap-ai && claude`, ask *"Use skinmap: who should I see first today, and why?"* | Claude itself, working on the app's data through our MCP server. Add `SKINMAP_URL=http://localhost:3100` in front when the port differs. |
+| 4:20 | In a terminal: `cd skinmap-ai && claude`, ask *"Use skinmap: who should I see first today, and why?"* | An outside AI assistant, working on the app's data through our MCP server. Add `SKINMAP_URL=http://localhost:3100` in front when the port differs. |
 
-Try the whole list once on the presentation computer. For Claude Code, sign in with the Pro account and leave `ANTHROPIC_API_KEY` unset,
-otherwise it bills the API instead of the plan. It asks once whether to trust the `skinmap` server.
+Try the whole list once on the presentation computer. For Claude Code, sign in with the Pro account . It asks once whether to trust the `skinmap` server.
 
 ### Extra: the day agent, cloud photo analysis and expert labelling
 
@@ -101,7 +102,7 @@ otherwise it bills the API instead of the plan. It asks once whether to trust th
 | Scan result | **ছবি বিশ্লেষণ করুন** → consent | The only place a face photo leaves this computer, and only after consent. |
 | Scan result | **বাংলাদেশের ত্বকের এআই শেখাতে…** | A second, separate consent. The owner can delete the photo on the Privacy page. |
 | `/bn/label` | **ডেমো বিশেষজ্ঞ হিসেবে ঢুকুন**, label a drawn sample, turn on **এআই প্রস্তাব** | Two blind labels per photo, a third on disagreement. |
-| n8n (`npm run automation`) | Open **SkinMap: clinic AI agent (MCP)** and ask about today's patients | Claude picks the tools; a safety gate outside the model checks every answer. Needs an Anthropic credential in n8n. Details: `automation/README.md`. |
+| n8n (`npm run automation`) | Open **SkinMap: clinic AI agent (MCP)** and ask about today's patients | Gemini picks the tools; a safety gate outside the model checks every answer. Needs a Gemini credential in n8n. Details: `automation/README.md`. |
 
 The sensor page works without the Python simulator (built-in dummy probe).
 
@@ -125,7 +126,7 @@ The sensor page works without the Python simulator (built-in dummy probe).
 | Bluetooth chooser is empty | Probe not powered or not advertising; switch to **সিমুলেটর** and continue. |
 | A page looks empty after a refresh | Go to Home once (the demo persona reloads automatically). |
 | Doctor portal shows old consultations | `npm run demo:reset` (deletes `.demo-data/`; the synthetic cohort regenerates). |
-| AI assist says "Rule-based summary" | No `ANTHROPIC_API_KEY` (or offline). The rule-based brief is labelled; carry on. |
+| AI assist says "Rule-based summary" | No `GEMINI_API_KEY` (or offline): `npm run ai:status`. The rule-based brief is labelled; carry on. |
 | Need a clean start | Demo Director (D) → reset, or Privacy → delete all data. |
 
 ## 6. Be honest about (investors will ask)

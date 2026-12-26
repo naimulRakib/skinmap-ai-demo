@@ -1,23 +1,17 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { z } from "zod";
+import type { GoogleGenAI } from "@google/genai";
 import { DoctorBriefSchema, type DailyRecord, type DoctorBrief, type Patient, type PatientSummary } from "@/contracts";
 import { getBlock, ROUTINE_BLOCKS } from "@/core/routine/builder";
 import { bnDigits as bn } from "@/lib/format-bn";
+import { callStructured, DEFAULT_MODEL, outputSchema } from "./gemini";
 
 /**
  * Decision support for doctors: a structured brief over a patient's day-by-day record.
- * Claude when credentials exist; otherwise (or on error / refusal / invalid output) a deterministic rule-based brief.
+ * Gemini for the demo's sample patients; otherwise (or on error / invalid output) a deterministic rule-based brief.
  * Suggestions only: the doctor decides, and nothing here reaches the patient unless the doctor sends it.
  */
 
-export const DOCTOR_MODEL = process.env.CLAUDE_DOCTOR_MODEL || "claude-opus-5-5";
-
 const OutputSchema = DoctorBriefSchema.omit({ source: true, model: true });
-const outputJsonSchema = (() => {
-  const s = z.toJSONSchema(OutputSchema) as Record<string, unknown>;
-  delete s.$schema;
-  return s;
-})();
+const jsonSchema = outputSchema(OutputSchema);
 
 const SYSTEM = `You are a clinical decision-support assistant for a dermatologist reviewing a patient in SkinMap, a skin-care
 monitoring app. You get the patient's profile, current routine and a day-by-day table (check-ins, routine adherence,
@@ -46,7 +40,8 @@ function table(days: DailyRecord[]): string {
 function patientPrompt(p: Patient, s: PatientSummary): string {
   const routine = p.routine.steps.map((x) => `${x.period}: ${getBlock(x.blockId)?.nameEn ?? x.blockId} [${x.blockId}]${x.addedBy === "doctor" ? " (doctor-added)" : ""}`);
   return [
-    `Patient: ${p.displayName}${p.age ? `, ${p.age}${p.sex ?? ""}` : ""}, city ${p.cityId}, skin type ${p.skinTendency}.`,
+    // the name stays here: the model does not need it
+    `Patient${p.age ? `: ${p.age}${p.sex ?? ""}` : ""}, city ${p.cityId}, skin type ${p.skinTendency}.`,
     `Main concern: ${p.mainConcern}`,
     `Data: ${p.synthetic ? "SYNTHETIC demo patient" : "live app user (sensor may be the simulator)"}; ${s.daysTracked} days tracked.`,
     `Engine status today: ${s.status} (${s.reasons.join(", ") || "-"}); 7-day adherence ${s.adherence7d}%; trend ${s.trend}.`,
@@ -132,54 +127,22 @@ export function templateBrief(p: Patient, s: PatientSummary): DoctorBrief {
   };
 }
 
-// ── Claude ────────────────────────────────────────────────────────────────
-interface Result {
-  stop_reason: string | null;
-  model?: string;
-  content: Array<{ type: string; text?: string }>;
-}
-
-export function createDoctorAi(deps: { client: Anthropic | null; model?: string }) {
-  const model = deps.model ?? DOCTOR_MODEL;
+export function createDoctorAi(deps: { client: GoogleGenAI | null; model?: string }) {
   return {
     async brief(p: Patient, s: PatientSummary): Promise<DoctorBrief & { fallbackReason?: string }> {
       const fallback = (reason: string) => ({ ...templateBrief(p, s), fallbackReason: reason });
       if (!deps.client) return fallback("no_key");
-      try {
-        const res = (await deps.client.beta.messages.create(
-          {
-            model,
-            max_tokens: 16000,
-            betas: ["server-side-fallback-2026-07-01"],
-            fallbacks: "default",
-            system: SYSTEM,
-            messages: [{ role: "user", content: patientPrompt(p, s) }],
-            output_config: { effort: "medium", format: { type: "json_schema", schema: outputJsonSchema } },
-          },
-          { timeout: 90_000, maxRetries: 1 },
-        )) as unknown as Result;
-        if (res.stop_reason === "refusal") return fallback("refusal");
-        if (res.stop_reason === "max_tokens") return fallback("truncated");
-        const text = res.content.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(text);
-        } catch {
-          return fallback("invalid_output");
-        }
-        const out = OutputSchema.safeParse(parsed);
-        if (!out.success) return fallback("invalid_output");
-        return {
-          ...out.data,
-          routineSuggestions: out.data.routineSuggestions.filter((r) => getBlock(r.blockId)),   // never suggest a block that does not exist
-          source: "claude",
-          model: res.model ?? model,
-        };
-      } catch (e) {
-        if (e instanceof Anthropic.RateLimitError) return fallback("rate_limited");
-        if (e instanceof Anthropic.APIConnectionError) return fallback("offline");
-        return fallback("error");
-      }
+      const r = await callStructured(deps.client, {
+        model: deps.model ?? DEFAULT_MODEL, system: SYSTEM, schema: OutputSchema, jsonSchema, thinking: "medium", timeoutMs: 60_000,
+        turns: [{ role: "user", text: patientPrompt(p, s) }],
+      });
+      if (!r.ok) return fallback(r.reason);
+      return {
+        ...r.data,
+        routineSuggestions: r.data.routineSuggestions.filter((x) => getBlock(x.blockId)), // never suggest a block that does not exist
+        source: "gemini",
+        model: r.model,
+      };
     },
   };
 }

@@ -90,7 +90,7 @@ function TalkingPointsPanel() {
         ))}
       </ol>
       <a href="/bn/doctor" target="_blank" rel="noopener" className="mt-2 flex items-center rounded-xl px-4 text-teal-300 underline underline-offset-4">ডাক্তারের দিক খুলুন (নতুন ট্যাব)</a>
-      <Link href="/bn#business" className="mt-3 flex items-center justify-center rounded-xl bg-amber font-semibold text-navy-950">শেষ, ব্যবসার অংশে ফিরুন</Link>
+      <Link href="/bn#phase1" className="mt-3 flex items-center justify-center rounded-xl bg-amber font-semibold text-navy-950">শেষ, স্লাইডে ফিরুন</Link>
     </nav>
   );
 }

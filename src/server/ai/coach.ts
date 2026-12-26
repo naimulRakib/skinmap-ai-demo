@@ -1,17 +1,16 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import type { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { CoachActionSchema, type CoachAction, type CoachRequest, type CoachResponse } from "@/contracts";
 import { templateCoach } from "@/core/agent/coach-template";
 import { validateText } from "@/core/safety/gate";
 import { mentionsRedFlag, RED_FLAG_REPLY } from "@/core/safety/redFlagText";
 import { renderContext } from "./prompt";
-import { callStructured, outputSchema } from "./structured";
+import { callStructured, DEFAULT_MODEL, outputSchema } from "./gemini";
 
 /**
- * The premium day agent. Claude reads the day (schedule, forecast, skin state) and may answer with a few typed actions
+ * The premium day agent. Gemini reads the day (schedule, forecast, skin state) and may answer with a few typed actions
  * on TIMES and REMINDERS. It cannot add or remove products: that stays with the decision engine and the doctor.
  */
-export const COACH_MODEL = process.env.CLAUDE_COACH_MODEL || "claude-opus-5-6";
 
 // one flat shape for all actions: simpler for the model than a union; CoachActionSchema validates the result strictly
 const OutputSchema = z.object({
@@ -78,19 +77,19 @@ export function cleanActions(raw: z.infer<typeof OutputSchema>["actions"], taskI
   return out.slice(0, 5);
 }
 
-export function createCoach(deps: { client: Anthropic | null; model?: string }) {
+export function createCoach(deps: { client: GoogleGenAI | null; model?: string }) {
   return async (req: CoachRequest): Promise<CoachResponse> => {
     if (req.message && mentionsRedFlag(req.message)) return { text: RED_FLAG_REPLY, actions: [], source: "template", reason: "red_flag" };
     const local = (reason: NonNullable<CoachResponse["reason"]>): CoachResponse => ({ ...templateCoach(req), source: "template", reason });
     if (!deps.client) return local("no_key");
     const r = await callStructured(deps.client, {
-      model: deps.model ?? COACH_MODEL, system: SYSTEM, schema: OutputSchema, jsonSchema, effort: "low", timeoutMs: 30_000,
-      content: [{ type: "text", text: coachPrompt(req) }],
+      model: deps.model ?? DEFAULT_MODEL, system: SYSTEM, schema: OutputSchema, jsonSchema, thinking: "low", timeoutMs: 30_000,
+      turns: [{ role: "user", text: coachPrompt(req) }],
     });
     if (!r.ok) return local(r.reason);
     const actions = cleanActions(r.data.actions, req.tasks.map((t) => t.id));
     // the text describes the actions: if either is rejected, neither is used
     if (!validateText(r.data.messageBn).pass || actions.length !== r.data.actions.length) return local("gate_failed");
-    return { text: r.data.messageBn, actions, source: "claude", model: r.model };
+    return { text: r.data.messageBn, actions, source: "gemini", model: r.model };
   };
 }

@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
-/** POST multipart {image: JPEG, vision: JSON, consent}. Sends the photo to Claude; refuses without the explicit consent marker. */
+/** POST multipart {image: JPEG, vision: JSON, consent}. Sends the photo to Gemini; refuses without the explicit consent marker. */
 export async function POST(req: Request) {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES + 300_000) return Response.json({ error: "too_large" }, { status: 413 });
   const denied = admitAi(req);

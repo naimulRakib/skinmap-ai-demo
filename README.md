@@ -14,7 +14,7 @@
 - 📸 **Live face scan:** MediaPipe face landmarks in the browser with a live quality gate (light, blur, angle, distance), then server-side analysis per region: redness, spots, shine, texture, skin-tone estimate, **acne lesion detection** (trained model) and **wrinkles** (experimental). Photo upload works too.
 - 🔬 **Skin probe:** an ESP32 probe measuring skin temperature, pH, water loss (TEWL), hydration and pigment, over **Web Bluetooth**, plus a realistic simulator that speaks the same protocol.
 - 🧠 **Fusion and decisions:** probe + camera + check-ins fused into one skin state with per-value source and confidence; deterministic decision rules show *why*.
-- 💬 **Bengali AI assistant:** Claude-powered explanations behind a Bengali safety filter, with instant emergency advice for warning signs and offline fallbacks.
+- 💬 **Bengali AI assistant:** Gemini-powered explanations behind a Bengali safety filter, with instant emergency advice for warning signs and offline fallbacks.
 - 🧴 **Routines and check-ins**, 📈 **progress**, 🔒 **privacy-first** (face photos are analysed on your own server and never stored), 🇧🇩 **fully Bengali**.
 
 **Running the demo:** see **[DEMO.md](DEMO.md)**: one command (`npm run demo`), a 4-minute script, a checklist and troubleshooting.
@@ -30,7 +30,7 @@
 - **Icons & UI:** `lucide-react`, `framer-motion`
 - **Vision service:** Python FastAPI + OpenCV + ONNX Runtime (`services/vision`); models trained in `ml/` (PyTorch)
 - **Hardware:** ESP32-S3 firmware with NimBLE (`firmware/esp32-probe`), Python probe simulator (`services/device-sim`)
-- **AI:** Anthropic Claude (`src/server/ai`), shared zod contracts (`src/contracts`)
+- **AI:** Google Gemini (`src/server/ai`), shared zod contracts (`src/contracts`)
 
 ---
 
@@ -77,7 +77,7 @@ but without the vision service scans fall back to a labelled cached result, and 
 2. **First admin:** open the app once, then `npm run admin:create -- you@example.com "Your name"`. It prints a password once.
 3. **Doctors and labelling experts** apply at `/bn/doctor` and `/bn/label`. The admin checks the BMDC number and approves at `/bn/admin`. Any approved doctor can see every patient who chose to share.
 4. **Medical review:** two approved doctors must approve each rule and product text at `/bn/doctor/review`. Until then the app calls them drafts. Changing a text or threshold reopens it.
-5. **Claude:** `ant auth login` plus `ANTHROPIC_USE_PROFILE=true`, or set `ANTHROPIC_API_KEY` (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). Then `npm run ai:check` asks 20 real questions (this costs money) and writes the answers to `.ai-report/report.md` for a person to read.
+5. **Gemini:** `GEMINI_API_KEY` from a project with billing on, plus `GEMINI_PAID=true`; real users' questions and photos are not sent without it. `npm run ai:status` checks the key and `npm run ai:check` asks 20 real questions and writes the answers to `.ai-report/report.md` for a person to read. Google's [terms](https://ai.google.dev/gemini-api/terms) do not allow Gemini in clinical practice or for users under 18, so the brief for real patients is always made by the fixed rules.
 6. **bKash:** merchant credentials for Tokenized Checkout v2. Without them the premium page says payment is not open yet.
 7. **Reminders with the app closed** need an account and HTTPS. On an iPhone the user must first add the app to the home screen.
 

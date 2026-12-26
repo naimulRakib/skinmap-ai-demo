@@ -7,9 +7,9 @@ import { z } from "zod";
  */
 const serverEnvSchema = z.object({
   /** Optional: without credentials every AI route answers from deterministic Bengali templates. */
-  ANTHROPIC_API_KEY: z.string().optional(),
-  CLAUDE_CHAT_MODEL: z.string().default("claude-sonnet-5-5"),
-  CLAUDE_EXPLAIN_MODEL: z.string().default("claude-haiku-5-5"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+  GEMINI_FAST_MODEL: z.string().default("gemini-3.5-flash-lite"),
   AI_RATE_LIMIT_PER_10MIN: z.coerce.number().int().positive().default(20),
   DEMO_FORCE_OFFLINE: z
     .string()
@@ -44,9 +44,9 @@ function validateServerEnv() {
     // In demo mode, we allow missing AI keys (will use fallback chain)
     if (process.env.NODE_ENV !== "production") {
       return {
-        ANTHROPIC_API_KEY: undefined,
-        CLAUDE_CHAT_MODEL: "claude-sonnet-5-5",
-        CLAUDE_EXPLAIN_MODEL: "claude-haiku-5-5",
+        GEMINI_API_KEY: undefined,
+        GEMINI_MODEL: "gemini-3.8-flash",
+        GEMINI_FAST_MODEL: "gemini-3.5-flash-lite",
         AI_RATE_LIMIT_PER_10MIN: 20,
         DEMO_FORCE_OFFLINE: true,
         NODE_ENV: process.env.NODE_ENV ?? "development",

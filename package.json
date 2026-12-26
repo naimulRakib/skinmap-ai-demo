@@ -18,13 +18,15 @@
     "firmware:test": "make -C firmware/esp32-probe test",
     "demo": "bash scripts/demo.sh",
     "automation": "bash scripts/automation.sh",
+    "deck:shots": "node --no-warnings scripts/deck-shots.mts",
     "pitch": "node --no-warnings scripts/pitch-video.mts",
     "demo:reset": "rm -rf .demo-data && echo 'clinic data reset (synthetic cohort regenerates on next request)'",
     "admin:create": "node scripts/create-admin.mts",
+    "ai:status": "node --no-warnings scripts/ai-status.mts",
     "ai:check": "vitest run --config vitest.ai.config.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
+    "@google/genai": "^3.12.0",
     "@mediapipe/tasks-vision": "^1.2.3",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "clsx": "^2.1.1",

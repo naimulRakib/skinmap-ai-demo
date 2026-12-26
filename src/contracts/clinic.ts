@@ -195,7 +195,7 @@ export const DoctorBriefSchema = z.object({
   })),
   referralNeeded: z.boolean(),
   confidence: z.enum(["low", "medium", "high"]),
-  source: z.enum(["claude", "rules"]),
+  source: z.enum(["gemini", "rules"]),
   model: z.string().optional(),
 });
 export type DoctorBrief = z.infer<typeof DoctorBriefSchema>;

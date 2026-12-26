@@ -145,6 +145,13 @@ export const clinic = {
     });
   },
 
+  /** Who opened this person's record, for the person to see. One visit loads several parts, so ten minutes count as one. */
+  noteView(patientId: string, viewer: string, now = Date.now()) {
+    if (!one("SELECT 1 AS x FROM record_views WHERE patient_id = ? AND viewer = ? AND at > ?", patientId, viewer, now - 600_000))
+      run("INSERT INTO record_views VALUES (?,?,?)", patientId, viewer, now);
+  },
+  views: (patientId: string) => all<{ viewer: string; at: number }>("SELECT viewer, at FROM record_views WHERE patient_id = ? ORDER BY at DESC LIMIT 20", patientId),
+
   /** Upserts the app user from a consented snapshot. ownerId = the signed-in user; null = a demo persona. */
   async share(req: ShareRequest, ownerId: string | null = null): Promise<Patient> {
     return serial(async () => {
@@ -183,6 +190,7 @@ export const clinic = {
       };
       if (ownerId) {
         tx(() => {
+          run("DELETE FROM record_views WHERE patient_id IN (SELECT id FROM clinic_patients WHERE owner_id = ? AND id <> ?)", ownerId, id);
           run("DELETE FROM clinic_patients WHERE owner_id = ? AND id <> ?", ownerId, id); // one record per person
           run("INSERT INTO clinic_patients VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data", id, ownerId, JSON.stringify(patient));
         });
@@ -203,13 +211,17 @@ export const clinic = {
       if (!data.patients.some((p) => p.id === id)) return false;
       data.patients = data.patients.filter((p) => p.id !== id);
       data.consultations = data.consultations.filter((c) => c.patientId !== id);
+      run("DELETE FROM record_views WHERE patient_id = ?", id);
       await save(data);
       return true;
     });
   },
 
   async forgetOwner(ownerId: string): Promise<boolean> {
-    return serial(async () => run("DELETE FROM clinic_patients WHERE owner_id = ?", ownerId) > 0);
+    return serial(async () => {
+      run("DELETE FROM record_views WHERE patient_id IN (SELECT id FROM clinic_patients WHERE owner_id = ?)", ownerId);
+      return run("DELETE FROM clinic_patients WHERE owner_id = ?", ownerId) > 0;
+    });
   },
 
   async isOwner(patientId: string, ownerId: string): Promise<boolean> {

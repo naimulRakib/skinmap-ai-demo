@@ -6,7 +6,7 @@ import { bnTime, toMin } from "./time";
 
 /**
  * The agent's day plan. Pure and deterministic: WHAT to use comes from the approved routine, WHEN comes from the
- * user's day, the forecast and simple usage rules. Claude can only move times / add reminders (see applyAction).
+ * user's day, the forecast and simple usage rules. Gemini can only move times / add reminders (see applyAction).
  * Free = one reminder per routine. Premium = one per step, plus sun and heat tasks from the weather.
  * Safety rules (pausing active ingredients, not using acids every night) apply to everyone.
  */

@@ -21,8 +21,8 @@ beforeAll(async () => {
   vi.stubEnv("CLINIC_DATA_DIR", dir);
   vi.stubEnv("SKINMAP_DATASET_DIR", path.join(dir, "ds"));
   vi.stubEnv("DEMO_FORCE_OFFLINE", "true");
-  vi.stubEnv("ANTHROPIC_API_KEY", "");
-  vi.stubEnv("ANTHROPIC_AUTH_TOKEN", "");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("GOOGLE_API_KEY", "");
   vi.stubEnv("CLINIC_API_KEY", "");
 });
 afterAll(async () => { vi.unstubAllEnvs(); await rm(dir, { recursive: true, force: true }); });

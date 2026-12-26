@@ -32,7 +32,7 @@ export function CloudAnalysis({ photo, vision }: { photo: ScanPhoto; vision: Vis
 
   return (
     <section className="rounded-2xl border border-teal-200 bg-teal-50 p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-teal-900"><Sparkles size={16} aria-hidden /> Claude দিয়ে বিস্তারিত বিশ্লেষণ</h3>
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-teal-900"><Sparkles size={16} aria-hidden /> Gemini দিয়ে বিস্তারিত বিশ্লেষণ</h3>
 
       {!res && !asking && (
         <button id="cloud-analyze" onClick={() => (agreed ? void run() : setAsking(true))} disabled={busy} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 text-sm font-semibold text-white disabled:opacity-70">
@@ -42,7 +42,7 @@ export function CloudAnalysis({ photo, vision }: { photo: ScanPhoto; vision: Vis
 
       {asking && (
         <div className="mt-2 text-sm leading-relaxed text-slate-700">
-          <p>এর জন্য মুখের এই ছবিটি ইন্টারনেটে Anthropic-এর (Claude) সার্ভারে যাবে। তাদের কাছে ছবিটি ৩০ দিন পর্যন্ত থাকতে পারে। আমরা ছবি জমা রাখি না।</p>
+          <p>এর জন্য মুখের এই ছবিটি ইন্টারনেটে Google-এর (Gemini) সার্ভারে যাবে। অপব্যবহার ঠেকাতে Google সেটি কিছুদিন রাখতে পারে, নিজের সেবা উন্নত করতে ব্যবহার করে না। আমরা ছবি জমা রাখি না।</p>
           <p className="mt-1">সম্মতি না দিলেও ওপরের লোকাল ফলাফল থাকবে। গোপনীয়তা পাতা থেকে পরে সম্মতি তুলে নিতে পারবেন।</p>
           <div className="mt-3 flex gap-2">
             <button onClick={() => setAsking(false)} className="flex-1 rounded-xl bg-white text-sm text-slate-700">না</button>
@@ -66,7 +66,7 @@ export function CloudAnalysis({ photo, vision }: { photo: ScanPhoto; vision: Vis
           )}
           {res.tipsBn.length > 0 && <ul className="list-disc space-y-1 pl-5 leading-relaxed">{res.tipsBn.map((t) => <li key={t}>{t}</li>)}</ul>}
           {res.seeDermatologist && <Link href="/bn/expert" className="flex items-center gap-2 rounded-xl bg-coral-light px-3 text-sm font-semibold text-coral-dark"><Stethoscope size={16} aria-hidden /> চর্মরোগ বিশেষজ্ঞ দেখানো ভালো</Link>}
-          <p className="text-[11px] text-slate-500">{res.source === "claude" ? "Claude ছবি দেখে লিখেছে। এটি রোগ নির্ণয় নয়।" : "Claude পাওয়া যায়নি, তাই লোকাল মডেলের ফলাফল দেখানো হচ্ছে। এটি রোগ নির্ণয় নয়।"}</p>
+          <p className="text-[11px] text-slate-500">{res.source === "gemini" ? "Gemini ছবি দেখে লিখেছে। এটি রোগ নির্ণয় নয়।" : res.reason === "unpaid" ? "ছবিটি বাইরে পাঠানো হয়নি: ফ্রি Gemini কী দিয়ে মুখের ছবি পাঠানো ঠিক নয়। এটি লোকাল মডেলের ফলাফল, রোগ নির্ণয় নয়।" : "Gemini পাওয়া যায়নি, তাই লোকাল মডেলের ফলাফল দেখানো হচ্ছে। এটি রোগ নির্ণয় নয়।"}</p>
         </div>
       )}
     </section>

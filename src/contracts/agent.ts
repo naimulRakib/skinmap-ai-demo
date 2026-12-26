@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AiContextSchema, AI_FALLBACK_REASONS } from "./ai.ts";
 import { SENSOR_ZONES } from "./sensor.ts";
 
-/** Skin-care agent: weather, day schedule, coach (Claude) and cloud photo analysis. */
+/** Skin-care agent: weather, day schedule, coach (Gemini) and cloud photo analysis. */
 
 export const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
@@ -67,7 +67,7 @@ export type CoachAction = z.infer<typeof CoachActionSchema>;
 export const CoachResponseSchema = z.object({
   text: z.string().min(1),
   actions: z.array(CoachActionSchema).max(5),
-  source: z.enum(["claude", "template"]),
+  source: z.enum(["gemini", "template"]),
   reason: z.enum(AI_FALLBACK_REASONS).optional(),
   model: z.string().optional(),
 });
@@ -82,7 +82,7 @@ export const PhotoFindingSchema = z.object({
   confidence: z.enum(["low", "medium", "high"]),
   noteBn: z.string(),
 });
-/** What Claude returns. No length limits here: structured outputs do not support them (checked after parsing). */
+/** What Gemini returns. No length limits here: they are ignored by the API (checked after parsing). */
 export const PhotoOutputSchema = z.object({
   usable: z.boolean(),
   summaryBn: z.string(),
@@ -91,8 +91,8 @@ export const PhotoOutputSchema = z.object({
   seeDermatologist: z.boolean(),
 });
 export const PhotoAnalysisSchema = PhotoOutputSchema.extend({
-  /** "claude" = the photo was analysed by Claude; "local" = derived from the on-premise model's numbers */
-  source: z.enum(["claude", "local"]),
+  /** "gemini" = the photo was analysed by Gemini; "local" = derived from the on-premise model's numbers */
+  source: z.enum(["gemini", "local"]),
   reason: z.enum(AI_FALLBACK_REASONS).optional(),
   model: z.string().optional(),
 });

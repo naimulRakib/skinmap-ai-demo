@@ -92,5 +92,5 @@ export const PERSONA_IDS = {
 
 export type PersonaId = (typeof PERSONA_IDS)[keyof typeof PERSONA_IDS];
 
-/** Version marker of the "send my photo to Claude" consent. Change it when the wording changes, so users are asked again. */
-export const CLOUD_PHOTO_CONSENT = "cloud-photo-v1";
+/** Version marker of the "send my photo to Gemini" consent. Change it when the wording changes, so users are asked again. */
+export const CLOUD_PHOTO_CONSENT = "cloud-photo-v2-gemini";

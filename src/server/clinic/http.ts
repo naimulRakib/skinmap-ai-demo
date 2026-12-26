@@ -47,14 +47,20 @@ export async function visible(v: Viewer) {
   const ids = new Set(patients.map((p) => p.id));
   return { patients, consultations: (await clinic.consultations()).filter((c) => ids.has(c.patientId)) };
 }
+/** One record opened by staff. A real or demo person who shared can see who did (sample patients cannot). */
 export async function visiblePatient(v: Viewer, id: string): Promise<Patient | null> {
   const p = await clinic.patient(id);
-  return p && canSee(v, p) ? p : null;
+  if (!p || !canSee(v, p)) return null;
+  if (p.live) clinic.noteView(id, v.name ?? "ক্লিনিকের প্রোগ্রাম");
+  return p;
 }
 
 /** The patient app reading or accepting its own advice: the owner, or in demo mode a demo persona's record. */
 export async function mayActAsPatient(req: Request, patientId: string): Promise<boolean> {
-  if (validKey(req.headers.get("x-api-key"))) return !!(await visiblePatient(keyViewer(), patientId));
+  if (validKey(req.headers.get("x-api-key"))) {
+    const p = await clinic.patient(patientId);
+    return !!p && canSee(keyViewer(), p);
+  }
   if (!sameOrigin(req)) return false;
   const u = sessionUser(req);
   if (u && (await clinic.isOwner(patientId, u.id))) return true;

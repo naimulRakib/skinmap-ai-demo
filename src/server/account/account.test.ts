@@ -145,12 +145,22 @@ describe("who sees which patient", () => {
     expect((await accept(req({}, other), cid)).status).toBe(404);
     expect((await accept(req({}, user), cid)).status).toBe(200);
 
+    // who opened the record: several requests in ten minutes are one visit
+    const seen = clinic.views(pid).length;
+    const now = Date.now() + 3_600_000;
+    clinic.noteView(pid, "ডা. পরীক্ষা", now);
+    clinic.noteView(pid, "ডা. পরীক্ষা", now + 60_000);
+    expect(clinic.views(pid)).toHaveLength(seen + 1);
+    clinic.noteView(pid, "ডা. পরীক্ষা", now + 660_000);
+    expect(clinic.views(pid)).toHaveLength(seen + 2);
+    expect(clinic.views(pid)[0]).toEqual({ viewer: "ডা. পরীক্ষা", at: now + 660_000 });
     // knowing the share id does not help anyone else
     await share(req({ ...snapshot("share-0001"), profile: { ...snapshot("x").profile, displayName: "ভুয়া" } }, other));
     expect((await clinic.patient(pid))!.displayName).toBe("রিনা");
     expect((await (await unshare(req({ shareId: "share-0001" }, user, "DELETE"))).json()).deleted).toBe(true);
     expect(await clinic.patient(pid)).toBeNull();
     expect(await clinic.consultation(c.id)).toBeNull();
+    expect(clinic.views(pid)).toEqual([]); // the list of who looked goes with the record
   });
 
   it("without demo mode nothing opens by default", async () => {
