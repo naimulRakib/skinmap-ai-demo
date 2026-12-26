@@ -56,10 +56,15 @@ export function endSession(req: Request) {
   if (t) run("DELETE FROM sessions WHERE token_hash = ?", sha(t));
 }
 
+/** The demo doctor and expert are open to anyone in demo mode, so their cookie is a plain name: it works on every copy of a cloud host. */
+export const startDemoSession = (role: "doctor" | "expert") => cookie(`demo.${role}`, LIFETIME[role] / 1000);
+
 /** The signed-in, active user of this request, or null. */
 export function sessionUser(req: Request): SessionUser | null {
   const t = tokenOf(req);
   if (!t) return null;
+  const role = demoMode() && t.match(/^demo\.(doctor|expert)$/)?.[1];
+  if (role) return toUser(demoUser(role as "doctor" | "expert"));
   const r = one<UserRow>("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = 'active'", sha(t), Date.now());
   return r && (!r.demo || demoMode()) ? toUser(r) : null;
 }
