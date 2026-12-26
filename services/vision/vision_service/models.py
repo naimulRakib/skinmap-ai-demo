@@ -40,6 +40,8 @@ class Models:
 
                 so = ort.SessionOptions()
                 so.intra_op_num_threads = max(1, (os.cpu_count() or 4) - 1)
+                if os.environ.get("VISION_LEAN") == "true":  # small cloud host: slower, but gives memory back after each photo
+                    so.intra_op_num_threads, so.enable_cpu_mem_arena, so.enable_mem_pattern = 1, False, False
                 meta_path = path.with_suffix(".json")
                 meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
                 loaded = LoadedModel(ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"]), meta)
